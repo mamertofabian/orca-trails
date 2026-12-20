@@ -13,9 +13,24 @@ orca --version
 orca plugin install --help
 ```
 
+### Install from the Orca Marketplace
+
+1. Open [Trails for Orca on the marketplace](https://orca.dev/plugins/mamertofabian/orca-trails) and choose **Open in Orca**.
+2. Check that the plugin ID is `mamertofabian.session-trails` and choose **Install**.
+3. Review the [permissions](PRIVACY.md). Trails is a community plugin with **Full access** and runs code with your user account’s privileges. If you accept, approve and enable it.
+4. Open **Trails for Orca** in the sidebar. Start with **Now** for active sessions or **Map** for linked conversations.
+
+You can also install the same listing from Terminal with this command.
+
+```sh
+orca plugin install mamertofabian.session-trails --catalog community
+```
+
+Orca pauses for approval. Review the requested access and, if you accept, run the exact command Orca prints with its `--approve` fingerprint.
+
 ### Install directly from GitHub
 
-You can install Trails for Orca on a MacBook or Linux machine without a marketplace listing, GitHub login or access token. Choose one of the following methods. Both use the newest version tag available at install time.
+To install from GitHub instead, choose one of the following methods. Both use the newest version tag available at install time and work without a GitHub login or access token.
 
 **In Orca**
 
