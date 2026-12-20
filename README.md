@@ -13,17 +13,25 @@ orca --version
 orca plugin install --help
 ```
 
-### Install from a public repository
+### Install directly from GitHub
 
-Copy the HTTPS clone URL from **Code → HTTPS** on the repository page. The command below reads that URL from the next line of terminal input. A public clone needs no personal GitHub login or access token. On a work MacBook, use the same steps with an approved public source.
+You can install Trails for Orca on a MacBook or Linux machine without a marketplace listing, GitHub login or access token. Choose one of the following methods. Both use the newest version tag available at install time.
+
+**In Orca**
+
+1. Open **Settings → Plugins → Add plugin → From a Git URL**.
+2. Paste `https://github.com/mamertofabian/orca-trails` and choose **Install**.
+3. Review the requested permissions. If you accept them, approve and enable the plugin.
+
+**In Terminal**
 
 ```sh
-printf 'Paste the public HTTPS clone URL and press Return\n'
-read -r repo_url
-orca plugin install "$repo_url"
+orca plugin install mamertofabian/orca-trails
 ```
 
-Review the repository, version and requested permissions. This plugin runs a trusted Node worker with your user account’s access. If you accept, run the exact command Orca prints with its `--approve` fingerprint. Open **Trails for Orca** in the sidebar, check **Now**, then switch to **Map** and back. Enable **Agent Session History** if history is missing.
+Review the repository, version and requested permissions. If you accept them, run the exact command Orca prints with its `--approve` fingerprint.
+
+Both methods run a trusted Node worker with your user account’s access. Open **Trails for Orca** in the sidebar, check **Now**, then switch to **Map** and back. Enable **Agent Session History** if history is missing.
 
 Orca assigns the key from the repository owner and the plugin ID `session-trails`. Use `orca plugin list` to find the exact key. To update a Git installation, run `orca plugin update` followed by that key. To remove it, use `orca plugin uninstall` followed by the same key. A pinned commit stays pinned. Use one installation to keep your bookmarks and notes together.
 
