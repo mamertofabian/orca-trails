@@ -1,6 +1,24 @@
 import { createsCycle } from './trails'
 import type { Session, Trail } from './protocol'
 
+const graphemes = new Intl.Segmenter(undefined, { granularity: 'grapheme' })
+
+// Only decorate labels. Keep the saved title intact for editing, sync and grouping.
+export function sessionLabel(session?: Session): string {
+  if (!session) return ''
+  if (!session.titleSource || session.archived || session.state === 'history') return session.title
+  const tab = session.orcaTabTitle?.trim().replace(/\s+/g, ' ')
+  if (!tab || tab === session.title.trim().replace(/\s+/g, ' ')) return session.title
+  const segments = graphemes.segment(tab)
+  let count = 0
+  let end = 0
+  for (const { index } of segments) {
+    if (++count === 24) end = index
+    if (count > 24) return tab.slice(0, end).trimEnd() + '… — ' + session.title
+  }
+  return tab + ' — ' + session.title
+}
+
 const localTime = new Intl.DateTimeFormat('en-US', {
   month: 'short',
   day: 'numeric',

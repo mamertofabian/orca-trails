@@ -114,6 +114,7 @@ export function assemble(
       id: row.orcaSessionId ? 'orca:' + row.orcaSessionId : 'pane:' + row.paneKey,
       ...(row.paneKey && (!row.hostId || row.hostId === 'local') ? { paneKey: row.paneKey } : {}),
       ...(localChat(row) ? { canRename: true } : {}),
+      ...(row.kind === 'chat' && row.title?.trim() ? { orcaTabTitle: row.title.trim() } : {}),
       ...(mergedId
         ? {
             nativeId: mapping!.nativeId,

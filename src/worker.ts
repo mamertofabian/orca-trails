@@ -312,7 +312,8 @@ export function register(
       // Keep labels for linked sessions that age out of Orca's history window.
       // Never retain last replies or replay stale terminal handles.
       const records = [...keep].map((k) => {
-        const { terminalId, last, state, searchSnippet, paneKey, canRename, ...s } = find(k, true)
+        const { terminalId, last, state, searchSnippet, paneKey, canRename, orcaTabTitle, ...s } =
+          find(k, true)
         return { ...s, archived: true, last: '', state: 'history' as const }
       })
       await orca.storage.set(key, { trail, records })

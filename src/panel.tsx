@@ -43,7 +43,7 @@ import { annotations, returnPoints, starButton, tagLine } from './continuity'
 import { edit as applyVisit } from './trails'
 import { markText } from './marks'
 import { locationRow } from './location'
-import { stamp } from './context'
+import { stamp, sessionLabel } from './context'
 
 const snapshot = atom<Snapshot | null>(null)
 const error = atom('')
@@ -311,6 +311,9 @@ async function titleAction(s: Session, action: 'manual' | 'sync' | 'generate') {
 function titleControls(s: Session) {
   return (
     <Stack gap="xs">
+      {s.orcaTabTitle && s.orcaTabTitle !== s.title && s.orcaTabTitle !== s.originalTitle && (
+        <Text muted size="xs">Orca tab · {s.orcaTabTitle}</Text>
+      )}
       {s.originalTitle && (
         <Text muted size="xs">
           Original · {s.originalTitle}
@@ -616,7 +619,7 @@ function brief(s: Session, data: Snapshot) {
       {s.branch && s.workspaceId && s.workspace !== s.branch && (
         <Text muted>Workspace · {s.workspace}</Text>
       )}
-      <Heading>{s.title}</Heading>
+      <Heading>{sessionLabel(s)}</Heading>
       {annotations(s, data, edit, choose)}
 
       {responseTools(s, data)}
@@ -692,7 +695,7 @@ function brief(s: Session, data: Snapshot) {
       {parents.map((edge) => (
         <Stack gap="xs">
           <Text muted size="xs">
-            Parent · {data.sessions.find((p) => p.id === edge.parent)?.title.slice(0, 70)}
+            Parent · {sessionLabel(data.sessions.find((p) => p.id === edge.parent)).slice(0, 70)}
           </Text>
           <Button
             size="sm"
@@ -776,7 +779,7 @@ function sessionRow(s: Session, visitedAt?: number) {
                         ? 'check'
                         : 'file-text'
               }
-              title={s.title.slice(0, 125)}
+              title={sessionLabel(s).slice(0, 125)}
               description={description}
               onPress={() => (picking || !s.workspaceId ? choose(s.id) : open(s.id))}
             />
@@ -801,7 +804,7 @@ function sessionRow(s: Session, visitedAt?: number) {
             <Button
               size="sm"
               variant="ghost"
-              tooltip={'Session details · ' + s.title.slice(0, 125)}
+              tooltip={'Session details · ' + sessionLabel(s).slice(0, 125)}
               onPress={() => choose(s.id)}
             >
               Details
@@ -895,6 +898,7 @@ function overview(data: Snapshot) {
             (!read(project) || s.project === read(project)) &&
             [
               s.title,
+              s.orcaTabTitle,
               s.originalTitle,
               s.project,
               s.workspace,
@@ -913,7 +917,7 @@ function overview(data: Snapshot) {
     <Stack gap="md">
       {link ? (
         <Callout title="Choose a continuation">
-          <Text>{all.find((s) => s.id === link)?.title}</Text>
+          <Text>{sessionLabel(all.find((s) => s.id === link))}</Text>
           <Text muted>Choosing a session adds this parent and keeps its existing connections.</Text>
           <Button
             size="sm"

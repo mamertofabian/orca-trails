@@ -2,7 +2,7 @@ import { atom, read, set, Row, Button, Stack, Text, Textarea, Input, Card, Headi
 import type { Change, Mark, Session, Snapshot } from './protocol'
 import { noteLimit } from './marks'
 import { locationRow } from './location'
-import { stamp } from './context'
+import { stamp, sessionLabel } from './context'
 
 type Edit = (change: Change) => Promise<boolean>
 type Draft = { id: string; tags: string; note: string }
@@ -92,7 +92,7 @@ export function annotations(
         </Text>
       ) : other ? (
         <Button size="xs" variant="ghost" onPress={() => choose(other.id)}>
-          Return point · {other.title.slice(0, 72)}
+          Return point · {sessionLabel(other).slice(0, 72)}
         </Button>
       ) : (
         assigned && (
@@ -154,7 +154,7 @@ export function annotations(
       )}
       {parents.map((l) => (
         <Button variant="ghost" size="sm" onPress={() => choose(l.parent)}>
-          ↖ {data.sessions.find((p) => p.id === l.parent)?.title.slice(0, 72)}
+          ↖ {sessionLabel(data.sessions.find((p) => p.id === l.parent)).slice(0, 72)}
         </Button>
       ))}
       {children.length > 0 && (
@@ -167,7 +167,7 @@ export function annotations(
         return (
           child && (
             <Button variant="ghost" size="sm" onPress={() => choose(child.id)}>
-              ↳ {child.title.slice(0, 65)} · {l.fork ? 'fork · ' : ''}
+              ↳ {sessionLabel(child).slice(0, 65)} · {l.fork ? 'fork · ' : ''}
               {child.state}
             </Button>
           )
@@ -200,7 +200,7 @@ export function returnPoints(
           <Text muted size="xs">
             Last visited in {project}
           </Text>
-          <Text weight="semibold">{last.title}</Text>
+          <Text weight="semibold">{sessionLabel(last)}</Text>
           <Row>
             <Button size="sm" onPress={() => choose(last.id)}>
               Continue
@@ -224,7 +224,7 @@ export function returnPoints(
         return (
           <Card>
             {locationRow(s)}
-            <Text weight="semibold">{s.title}</Text>
+            <Text weight="semibold">{sessionLabel(s)}</Text>
             {tagLine(mark)}
             {mark.note && (
               <Text>
@@ -243,7 +243,7 @@ export function returnPoints(
             </Row>
             {branch && (
               <Button size="xs" variant="ghost" onPress={() => choose(branch.id)}>
-                Last branch · {branch.title.slice(0, 60)}
+                Last branch · {sessionLabel(branch).slice(0, 60)}
               </Button>
             )}
           </Card>

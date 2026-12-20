@@ -24,6 +24,8 @@ try {
         id: String(i),
         agent: i === 2 ? 'claude' : 'codex',
         title,
+        titleSource: 'automatic',
+        orcaTabTitle: i === 0 ? '12345678901234567890123 hidden suffix' : title,
         project: i === 2 ? 'Beacon' : 'Atlas',
         branch: i ? 'feat/cache' : 'main',
         state: i === 0 ? 'waiting' : 'working',
@@ -35,7 +37,7 @@ try {
       }),
     )
     const trail = {
-      visits: [],
+      visits: [{ id: '0', at: Date.now() }],
       links: [{ parent: '0', child: '1', fork: true }],
       pins: [],
       marks: { 0: { bookmarks: [{ itemId: 'reply', name: 'Cache policy', savedAt: 1 }] } },
@@ -77,6 +79,10 @@ try {
     )
   await page.getByText('Needs you', { exact: true }).waitFor()
   await checkWidth()
+  const combined = '12345678901234567890123… — Plan offline downloads'
+  const checkTitle = async () => assert.ok(await page.getByText(combined).first().isVisible())
+  await checkTitle()
+  assert.equal(await page.getByText('Cache tiles — Cache tiles').count(), 0)
   const start = await button('Map').boundingBox()
   await click('Map')
   assert.deepEqual(await button('Map').boundingBox(), start)
@@ -88,6 +94,7 @@ try {
       .evaluate((el) => el.offsetWidth),
     196,
   )
+  assert.equal(await page.locator('.node[data-id="0"] strong').textContent(), combined)
   await page.selectOption('#project', 'Atlas')
   await click('Fit')
   await click('Zoom in')
@@ -114,12 +121,16 @@ try {
   await click('Cancel')
   assert.equal(await transform(), zoom)
   await click('Find')
+  await page.getByLabel('Search', { exact: true }).fill('hidden suffix')
+  await checkTitle()
   await page.getByLabel('Search', { exact: true }).fill('Guide')
   assert.equal(await page.locator('.list .entry').count(), 1)
   await page.getByLabel('Search', { exact: true }).fill('')
   for (const label of ['Visits', 'Outline', 'Now', 'Map']) {
     await click(label)
+    if (label === 'Visits') await checkTitle()
     if (label === 'Outline') {
+      assert.ok((await page.locator('#panel').innerText()).includes(combined))
       await page.getByText(/Browse by project and workspace/).click()
       const tree = page.locator('ul[aria-label="Project sessions"]')
       const group = tree.locator('.entry').first()

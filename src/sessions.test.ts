@@ -165,3 +165,13 @@ test('verified native fork maps across history and open sessions', () => {
   assert.equal(rows[1].forkItemId, 'review')
   assert.equal(rows[1].orcaId, 'new')
 })
+
+test('only live chat rows carry an Orca tab title for display', () => {
+  const [open, terminal, history] = assemble([ws], [past], [
+    { ...chat, kind: 'chat', title: '  Current tab  ' },
+    { ...chat, kind: 'terminal', orcaSessionId: 'term', paneKey: 'term:1' },
+  ])
+  assert.equal(open.orcaTabTitle, 'Current tab')
+  assert.equal(terminal.orcaTabTitle, undefined)
+  assert.equal(history.orcaTabTitle, undefined)
+})

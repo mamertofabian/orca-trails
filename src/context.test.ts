@@ -1,5 +1,5 @@
 import { assert, test } from 'orca/testing'
-import { stamp, infer } from './context'
+import { stamp, infer, sessionLabel } from './context'
 import type { Session, Trail } from './protocol'
 const now = new Date(2026, 11, 20, 14, 5).getTime()
 test('relative through six days then local date and time, including Insights timestamps', () => {
@@ -74,4 +74,20 @@ test('matching distinctive references in the reply and later request can suggest
     )[0].reason,
     /release-checks.ts/,
   )
+})
+
+test('chat prefixes follow the live tab and truncate at a whole grapheme only beyond 24', () => {
+  const chat: Session = { ...s('1', 'Summary', now), state: 'working', originalTitle: 'Old tab', titleSource: 'automatic' }
+  const exact = '1234567890123456789012👩‍💻X'
+  assert.equal(sessionLabel({ ...chat, orcaTabTitle: exact }), exact + ' — Summary')
+  assert.equal(sessionLabel({ ...chat, orcaTabTitle: exact + 'Y' }), '1234567890123456789012👩‍💻… — Summary')
+  assert.equal(sessionLabel({ ...chat, orcaTabTitle: 'New tab' }), 'New tab — Summary')
+  assert.equal(sessionLabel({ ...chat, orcaTabTitle: 'Summary' }), 'Summary')
+  assert.equal(sessionLabel(chat), 'Summary')
+})
+
+test('a long unrenamed multiline Orca title is shown only once', () => {
+  const tab = 'Question\n' + 'long '.repeat(80)
+  const chat = { ...s('1', tab.slice(0, 320), now), state: 'working' as const, orcaTabTitle: tab }
+  assert.equal(sessionLabel(chat), chat.title)
 })

@@ -1,7 +1,7 @@
 import { marker, markText } from './marks'
 import { graphRuns } from './groups'
 import { layout, nodeHeight } from './layout'
-import { stamp, refLabel } from './context'
+import { stamp, refLabel, sessionLabel } from './context'
 import { css } from './graph-style'
 import { fit, zoomAt, type Camera } from './camera'
 import type { Snapshot, Destination, Change } from './protocol'
@@ -117,7 +117,7 @@ export function createGraph(
     text('span', refLabel(s), location).className = 'ref'
     text('small', [s.agent, s.archived ? 'Saved' : s.state, stamp(s.updatedAt)].join(' · '))
     const mark = data.trail.marks?.[id]
-    text('strong', marker(mark) + s.title)
+    text('strong', marker(mark) + sessionLabel(s))
     if (mark?.tags?.length) text('small', mark.tags.map((t) => '#' + t).join('  '))
     if (mark?.note) text('div', mark.note.slice(0, 220) + (mark.note.length > 220 ? '…' : ''))
     for (const saved of mark?.bookmarks ?? []) {
@@ -148,7 +148,7 @@ export function createGraph(
       for (const [index, run] of group.sessions.entries()) {
         const option = document.createElement('option')
         option.value = run.id
-        option.textContent = index + 1 + ' · ' + stamp(run.updatedAt) + ' · ' + run.title
+        option.textContent = index + 1 + ' · ' + stamp(run.updatedAt) + ' · ' + sessionLabel(run)
         option.selected = run.id === id
         picker.append(option)
       }
@@ -211,7 +211,7 @@ export function createGraph(
           controls,
         )
       if (parents.length > 1)
-        text('small', data.sessions.find((s) => s.id === parent)?.title ?? parent, controls)
+        text('small', sessionLabel(data.sessions.find((s) => s.id === parent)) || parent, controls)
     }
     text('small', 'Drag to pan · Scroll to zoom · Double-click a node to center')
     if (recenter) center()
@@ -299,12 +299,11 @@ export function createGraph(
       const hue = Array.from(s.project).reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 0)
       b.style.setProperty('--hue', String(hue))
       const group = runs.groups.get(s.id)
-      b.title =
-        s.originalTitle && s.originalTitle !== s.title ? s.title + ' · ' + s.originalTitle : s.title
+      b.title = [...new Set([s.orcaTabTitle, s.title, s.originalTitle].filter(Boolean))].join(' · ')
       b.title = s.project + ' · ' + refLabel(s) + '\n' + b.title
       text('span', marker(data.trail.marks?.[s.id]) + s.project, b)
       text('span', refLabel(s), b).className = 'ref'
-      text('strong', s.title, b)
+      text('strong', sessionLabel(s), b)
       text(
         'small',
         (group ? group.sessions.length + ' runs · ' : '') + s.agent + ' · ' + stamp(s.updatedAt),
@@ -405,6 +404,7 @@ export function createGraph(
       .filter((s) =>
         [
           s.title,
+          s.orcaTabTitle ?? '',
           s.originalTitle ?? '',
           s.project,
           s.workspace,

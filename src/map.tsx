@@ -18,7 +18,7 @@ import {
 import type { Snapshot, Change, Session } from './protocol'
 import { marker } from './marks'
 import { locationRow } from './location'
-import { infer, stamp, refLabel } from './context'
+import { infer, stamp, refLabel, sessionLabel } from './context'
 import { groupRuns } from './groups'
 import { tree } from './trails'
 
@@ -39,7 +39,7 @@ function directory(data: Snapshot, focus: string) {
     const group = groups.get(key) ?? { label: s.project + ' · ' + refLabel(s) + name, children: [] }
     group.children.push({
       key: s.id,
-      label: marker(data.trail.marks?.[s.id]) + s.title,
+      label: marker(data.trail.marks?.[s.id]) + sessionLabel(s),
       description: stamp(s.updatedAt) + ' · ' + s.agent + (s.archived ? ' · Saved' : ''),
       icon: s.state === 'history' ? 'file-text' : 'bot',
     })
@@ -72,7 +72,7 @@ function outline(data: Snapshot, focus: string) {
     const children: TreeItem[] = []
     levels[depth].push({
       key: s.id,
-      label: marker(data.trail.marks?.[s.id]) + s.title,
+      label: marker(data.trail.marks?.[s.id]) + sessionLabel(s),
       description: s.project + ' · ' + refLabel(s) + ' · ' + stamp(s.updatedAt),
       children,
     })
@@ -110,7 +110,7 @@ function endpoint(s: Session, role: string, current: string) {
         </Text>
       </Row>
       <Text weight="medium" size="sm">
-        {s.title.slice(0, 105)}
+        {sessionLabel(s).slice(0, 105)}
       </Text>
       <Row justify="between" wrap>
         {locationRow(s)}
@@ -143,7 +143,7 @@ function node(s: Session, role: string) {
           {stamp(s.updatedAt)}
         </Text>
       </Row>
-      <Text weight="medium">{s.title.slice(0, 100)}</Text>
+      <Text weight="medium">{sessionLabel(s).slice(0, 100)}</Text>
       {locationRow(s)}
       <Button size="sm" icon="branch" onPress={() => center(s.id)}>
         Explore
@@ -217,7 +217,7 @@ export function sessionMap(
         optionLabel(
           group === current ? focus : first,
           marker(trail.marks?.[group === current ? focus.id : first.id]) +
-            (count > 1 ? count + ' runs · ' + group.label.slice(0, 65) : first.title.slice(0, 85)),
+            (count > 1 ? count + ' runs · ' + group.label.slice(0, 65) : sessionLabel(first).slice(0, 85)),
           now,
         ) +
         ' · ' +
@@ -229,7 +229,7 @@ export function sessionMap(
     }
   })
   if (!options.some((o) => o.value === focus.id))
-    options.unshift({ value: focus.id, label: optionLabel(focus, focus.title, now) })
+    options.unshift({ value: focus.id, label: optionLabel(focus, sessionLabel(focus), now) })
   const runs = current.sessions.slice(0, 480)
   if (!runs.includes(focus)) runs.unshift(focus)
   return (
@@ -258,7 +258,7 @@ export function sessionMap(
               i +
               1 +
               ' · ' +
-              optionLabel(s, marker(trail.marks?.[s.id]) + s.title.slice(0, 65), now) +
+              optionLabel(s, marker(trail.marks?.[s.id]) + sessionLabel(s).slice(0, 65), now) +
               ' · ' +
               s.state,
           }))}
@@ -293,7 +293,7 @@ export function sessionMap(
           </Row>
           <Text size="md" weight="semibold">
             {marker(trail.marks?.[focus.id])}
-            {focus.title.slice(0, 155)}
+            {sessionLabel(focus).slice(0, 155)}
           </Text>
           {locationRow(focus)}
           <Text muted size="sm">

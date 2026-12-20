@@ -2221,6 +2221,21 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
   }
 
   // ../src/context.ts
+  var graphemes = new Intl.Segmenter(void 0, { granularity: "grapheme" });
+  function sessionLabel(session) {
+    if (!session) return "";
+    if (!session.titleSource || session.archived || session.state === "history") return session.title;
+    const tab = session.orcaTabTitle?.trim().replace(/\s+/g, " ");
+    if (!tab || tab === session.title.trim().replace(/\s+/g, " ")) return session.title;
+    const segments = graphemes.segment(tab);
+    let count = 0;
+    let end = 0;
+    for (const { index } of segments) {
+      if (++count === 24) end = index;
+      if (count > 24) return tab.slice(0, end).trimEnd() + "\u2026 \u2014 " + session.title;
+    }
+    return tab + " \u2014 " + session.title;
+  }
   var localTime = new Intl.DateTimeFormat("en-US", {
     month: "short",
     day: "numeric",
@@ -2381,7 +2396,7 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
       const group = groups.get(key) ?? { label: s3.project + " \xB7 " + refLabel(s3) + name2, children: [] };
       group.children.push({
         key: s3.id,
-        label: marker(data.trail.marks?.[s3.id]) + s3.title,
+        label: marker(data.trail.marks?.[s3.id]) + sessionLabel(s3),
         description: stamp(s3.updatedAt) + " \xB7 " + s3.agent + (s3.archived ? " \xB7 Saved" : ""),
         icon: s3.state === "history" ? "file-text" : "bot"
       });
@@ -2414,7 +2429,7 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
       const children = [];
       levels[depth].push({
         key: s3.id,
-        label: marker(data.trail.marks?.[s3.id]) + s3.title,
+        label: marker(data.trail.marks?.[s3.id]) + sessionLabel(s3),
         description: s3.project + " \xB7 " + refLabel(s3) + " \xB7 " + stamp(s3.updatedAt),
         children
       });
@@ -2456,7 +2471,7 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
         ] }),
         /* @__PURE__ */ u5(Text, { muted: true, size: "xs", children: stamp(s3.updatedAt) })
       ] }),
-      /* @__PURE__ */ u5(Text, { weight: "medium", size: "sm", children: s3.title.slice(0, 105) }),
+      /* @__PURE__ */ u5(Text, { weight: "medium", size: "sm", children: sessionLabel(s3).slice(0, 105) }),
       /* @__PURE__ */ u5(Row, { justify: "between", wrap: true, children: [
         locationRow(s3),
         current === s3.id ? /* @__PURE__ */ u5(Badge, { children: "In focus" }) : /* @__PURE__ */ u5(Button, { size: "xs", variant: "ghost", onPress: () => center(s3.id), children: [
@@ -2475,7 +2490,7 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
         /* @__PURE__ */ u5(Text, { tone: "accent", size: "xs", weight: "semibold", children: role }),
         /* @__PURE__ */ u5(Text, { muted: true, size: "xs", children: stamp(s3.updatedAt) })
       ] }),
-      /* @__PURE__ */ u5(Text, { weight: "medium", children: s3.title.slice(0, 100) }),
+      /* @__PURE__ */ u5(Text, { weight: "medium", children: sessionLabel(s3).slice(0, 100) }),
       locationRow(s3),
       /* @__PURE__ */ u5(Button, { size: "sm", icon: "branch", onPress: () => center(s3.id), children: "Explore" })
     ] });
@@ -2525,13 +2540,13 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
         value: group === current ? focus.id : first.id,
         label: optionLabel(
           group === current ? focus : first,
-          marker(trail.marks?.[group === current ? focus.id : first.id]) + (count > 1 ? count + " runs \xB7 " + group.label.slice(0, 65) : first.title.slice(0, 85)),
+          marker(trail.marks?.[group === current ? focus.id : first.id]) + (count > 1 ? count + " runs \xB7 " + group.label.slice(0, 65) : sessionLabel(first).slice(0, 85)),
           now
         ) + " \xB7 " + first.project + " \xB7 " + refLabel(first) + " \xB7 " + first.agent
       };
     });
     if (!options.some((o3) => o3.value === focus.id))
-      options.unshift({ value: focus.id, label: optionLabel(focus, focus.title, now) });
+      options.unshift({ value: focus.id, label: optionLabel(focus, sessionLabel(focus), now) });
     const runs = current.sessions.slice(0, 480);
     if (!runs.includes(focus)) runs.unshift(focus);
     return /* @__PURE__ */ u5(Stack, { gap: "md", children: [
@@ -2565,7 +2580,7 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
           value: focus.id,
           options: runs.map((s3, i3) => ({
             value: s3.id,
-            label: i3 + 1 + " \xB7 " + optionLabel(s3, marker(trail.marks?.[s3.id]) + s3.title.slice(0, 65), now) + " \xB7 " + s3.state
+            label: i3 + 1 + " \xB7 " + optionLabel(s3, marker(trail.marks?.[s3.id]) + sessionLabel(s3).slice(0, 65), now) + " \xB7 " + s3.state
           })),
           onChange: (id) => center(id)
         }
@@ -2592,7 +2607,7 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
           ] }),
           /* @__PURE__ */ u5(Text, { size: "md", weight: "semibold", children: [
             marker(trail.marks?.[focus.id]),
-            focus.title.slice(0, 155)
+            sessionLabel(focus).slice(0, 155)
           ] }),
           locationRow(focus),
           /* @__PURE__ */ u5(Text, { muted: true, size: "sm", children: [
@@ -3257,7 +3272,7 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
         s3.project
       ] }) : other ? /* @__PURE__ */ u5(Button, { size: "xs", variant: "ghost", onPress: () => choose2(other.id), children: [
         "Return point \xB7 ",
-        other.title.slice(0, 72)
+        sessionLabel(other).slice(0, 72)
       ] }) : assigned && /* @__PURE__ */ u5(Text, { size: "xs", muted: true, children: [
         "Resume here keeps this session at the top of Now for ",
         s3.project,
@@ -3307,14 +3322,14 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
       parents.length > 0 && /* @__PURE__ */ u5(Text, { muted: true, size: "xs", children: "From" }),
       parents.map((l3) => /* @__PURE__ */ u5(Button, { variant: "ghost", size: "sm", onPress: () => choose2(l3.parent), children: [
         "\u2196 ",
-        data.sessions.find((p3) => p3.id === l3.parent)?.title.slice(0, 72)
+        sessionLabel(data.sessions.find((p3) => p3.id === l3.parent)).slice(0, 72)
       ] })),
       children.length > 0 && /* @__PURE__ */ u5(Text, { muted: true, size: "xs", children: "Continued in" }),
       children.map((l3) => {
         const child = data.sessions.find((x3) => x3.id === l3.child);
         return child && /* @__PURE__ */ u5(Button, { variant: "ghost", size: "sm", onPress: () => choose2(child.id), children: [
           "\u21B3 ",
-          child.title.slice(0, 65),
+          sessionLabel(child).slice(0, 65),
           " \xB7 ",
           l3.fork ? "fork \xB7 " : "",
           child.state
@@ -3335,7 +3350,7 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
             "Last visited in ",
             project2
           ] }),
-          /* @__PURE__ */ u5(Text, { weight: "semibold", children: last.title }),
+          /* @__PURE__ */ u5(Text, { weight: "semibold", children: sessionLabel(last) }),
           /* @__PURE__ */ u5(Row, { children: [
             /* @__PURE__ */ u5(Button, { size: "sm", onPress: () => choose2(last.id), children: "Continue" }),
             /* @__PURE__ */ u5(Text, { size: "xs", muted: true, children: "Select Resume here in Details to keep your place." })
@@ -3352,7 +3367,7 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
         const branch = latest && data.sessions.find((x3) => x3.id === latest.id);
         return /* @__PURE__ */ u5(Card, { children: [
           locationRow(s3),
-          /* @__PURE__ */ u5(Text, { weight: "semibold", children: s3.title }),
+          /* @__PURE__ */ u5(Text, { weight: "semibold", children: sessionLabel(s3) }),
           tagLine(mark),
           mark.note && /* @__PURE__ */ u5(Text, { children: [
             mark.note.slice(0, 200),
@@ -3369,7 +3384,7 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
           ] }),
           branch && /* @__PURE__ */ u5(Button, { size: "xs", variant: "ghost", onPress: () => choose2(branch.id), children: [
             "Last branch \xB7 ",
-            branch.title.slice(0, 60)
+            sessionLabel(branch).slice(0, 60)
           ] })
         ] });
       })
@@ -3623,6 +3638,10 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
   }
   function titleControls(s3) {
     return /* @__PURE__ */ u5(Stack, { gap: "xs", children: [
+      s3.orcaTabTitle && s3.orcaTabTitle !== s3.title && s3.orcaTabTitle !== s3.originalTitle && /* @__PURE__ */ u5(Text, { muted: true, size: "xs", children: [
+        "Orca tab \xB7 ",
+        s3.orcaTabTitle
+      ] }),
       s3.originalTitle && /* @__PURE__ */ u5(Text, { muted: true, size: "xs", children: [
         "Original \xB7 ",
         s3.originalTitle
@@ -3902,7 +3921,7 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
         "Workspace \xB7 ",
         s3.workspace
       ] }),
-      /* @__PURE__ */ u5(Heading, { children: s3.title }),
+      /* @__PURE__ */ u5(Heading, { children: sessionLabel(s3) }),
       annotations(s3, data, edit2, choose),
       responseTools(s3, data),
       conversationView(s3),
@@ -3950,7 +3969,7 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
       parents.map((edge) => /* @__PURE__ */ u5(Stack, { gap: "xs", children: [
         /* @__PURE__ */ u5(Text, { muted: true, size: "xs", children: [
           "Parent \xB7 ",
-          data.sessions.find((p3) => p3.id === edge.parent)?.title.slice(0, 70)
+          sessionLabel(data.sessions.find((p3) => p3.id === edge.parent)).slice(0, 70)
         ] }),
         /* @__PURE__ */ u5(
           Button,
@@ -3994,7 +4013,7 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
             ListItem,
             {
               icon: picking ? "link" : s3.state === "waiting" ? "bell" : s3.state === "working" ? "activity" : s3.state === "done" ? "check" : "file-text",
-              title: s3.title.slice(0, 125),
+              title: sessionLabel(s3).slice(0, 125),
               description,
               onPress: () => picking || !s3.workspaceId ? choose(s3.id) : open(s3.id)
             }
@@ -4017,7 +4036,7 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
             {
               size: "sm",
               variant: "ghost",
-              tooltip: "Session details \xB7 " + s3.title.slice(0, 125),
+              tooltip: "Session details \xB7 " + sessionLabel(s3).slice(0, 125),
               onPress: () => choose(s3.id),
               children: "Details"
             }
@@ -4080,6 +4099,7 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
     const found = page2 ? page2.sessions.filter((s3) => s3.id !== link) : tab === "Find" && ranked ? ranked.map((id) => all.find((s3) => s3.id === id)).filter((s3) => s3 && s3.id !== link) : all.filter(
       (s3) => s3.id !== link && (!read(project) || s3.project === read(project)) && [
         s3.title,
+        s3.orcaTabTitle,
         s3.originalTitle,
         s3.project,
         s3.workspace,
@@ -4093,7 +4113,7 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
     const active = matches.filter((s3) => s3.state !== "history");
     return /* @__PURE__ */ u5(Stack, { gap: "md", children: [
       link ? /* @__PURE__ */ u5(Callout, { title: "Choose a continuation", children: [
-        /* @__PURE__ */ u5(Text, { children: all.find((s3) => s3.id === link)?.title }),
+        /* @__PURE__ */ u5(Text, { children: sessionLabel(all.find((s3) => s3.id === link)) }),
         /* @__PURE__ */ u5(Text, { muted: true, children: "Choosing a session adds this parent and keeps its existing connections." }),
         /* @__PURE__ */ u5(
           Button,
@@ -4587,7 +4607,7 @@ button:disabled{opacity:.55;cursor:default}
       text("span", refLabel(s3), location).className = "ref";
       text("small", [s3.agent, s3.archived ? "Saved" : s3.state, stamp(s3.updatedAt)].join(" \xB7 "));
       const mark = data.trail.marks?.[id];
-      text("strong", marker(mark) + s3.title);
+      text("strong", marker(mark) + sessionLabel(s3));
       if (mark?.tags?.length) text("small", mark.tags.map((t3) => "#" + t3).join("  "));
       if (mark?.note) text("div", mark.note.slice(0, 220) + (mark.note.length > 220 ? "\u2026" : ""));
       for (const saved2 of mark?.bookmarks ?? []) {
@@ -4618,7 +4638,7 @@ button:disabled{opacity:.55;cursor:default}
         for (const [index, run] of group.sessions.entries()) {
           const option = document.createElement("option");
           option.value = run.id;
-          option.textContent = index + 1 + " \xB7 " + stamp(run.updatedAt) + " \xB7 " + run.title;
+          option.textContent = index + 1 + " \xB7 " + stamp(run.updatedAt) + " \xB7 " + sessionLabel(run);
           option.selected = run.id === id;
           picker.append(option);
         }
@@ -4681,7 +4701,7 @@ button:disabled{opacity:.55;cursor:default}
             controls
           );
         if (parents.length > 1)
-          text("small", data.sessions.find((s4) => s4.id === parent)?.title ?? parent, controls);
+          text("small", sessionLabel(data.sessions.find((s4) => s4.id === parent)) || parent, controls);
       }
       text("small", "Drag to pan \xB7 Scroll to zoom \xB7 Double-click a node to center");
       if (recenter) center2();
@@ -4761,11 +4781,11 @@ button:disabled{opacity:.55;cursor:default}
         const hue = Array.from(s3.project).reduce((h2, c3) => (h2 * 31 + c3.charCodeAt(0)) % 360, 0);
         b3.style.setProperty("--hue", String(hue));
         const group = runs.groups.get(s3.id);
-        b3.title = s3.originalTitle && s3.originalTitle !== s3.title ? s3.title + " \xB7 " + s3.originalTitle : s3.title;
+        b3.title = [...new Set([s3.orcaTabTitle, s3.title, s3.originalTitle].filter(Boolean))].join(" \xB7 ");
         b3.title = s3.project + " \xB7 " + refLabel(s3) + "\n" + b3.title;
         text("span", marker(data.trail.marks?.[s3.id]) + s3.project, b3);
         text("span", refLabel(s3), b3).className = "ref";
-        text("strong", s3.title, b3);
+        text("strong", sessionLabel(s3), b3);
         text(
           "small",
           (group ? group.sessions.length + " runs \xB7 " : "") + s3.agent + " \xB7 " + stamp(s3.updatedAt),
@@ -4856,6 +4876,7 @@ button:disabled{opacity:.55;cursor:default}
       const hits = scope().sessions.filter((s3) => !linked.checked || chart.nodes.some((n2) => n2.session.id === s3.id)).filter(
         (s3) => [
           s3.title,
+          s3.orcaTabTitle ?? "",
           s3.originalTitle ?? "",
           s3.project,
           s3.workspace,

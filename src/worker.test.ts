@@ -435,3 +435,20 @@ test('a delayed superseded summary cannot discard a newer cursor in the same pan
   assert.equal(next.text, 'report for b')
   await worker.deactivate()
 })
+
+test('a pinned chat keeps its Trails alias without a stale tab prefix after closure', async () => {
+  let live = true
+  const chat = { ...sessions[0], id: 'orca:pin', orcaTabTitle: 'Current tab', title: 'Current tab' }
+  const worker = await mountWorker(
+    { default: (orca) => register(orca, async () => ({ sessions: live ? [chat] : [], warnings: [] })) },
+    { host: mockHost() },
+  )
+  await worker.request('trails.list')
+  await worker.request('trails.title', { action: 'manual', id: chat.id, title: 'My alias' })
+  await worker.request('trails.edit', { action: 'pin', id: chat.id })
+  live = false
+  const [saved] = (await worker.request('trails.list')).sessions
+  assert.equal(saved.title, 'My alias')
+  assert.equal(saved.orcaTabTitle, undefined)
+  await worker.deactivate()
+})

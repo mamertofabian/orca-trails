@@ -2,6 +2,7 @@ export type Session = {
   id: string
   searchSnippet?: string
   title: string
+  orcaTabTitle?: string
   originalTitle?: string
   titleSource?: 'manual' | 'automatic'
   mergedId?: string
