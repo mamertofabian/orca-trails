@@ -52,5 +52,26 @@
       "kind": "agent:launch"
     }
   ],
-  "license": "MIT"
+  "license": "MIT",
+  "cover": {
+    "path": "marketplace/cover.webp",
+    "alt": "Orca Trails. A glowing turquoise mountain path forks toward two summit flags."
+  },
+  "screenshots": [
+    {
+      "path": "marketplace/now.webp",
+      "alt": "The Now tab shows saved responses, two sessions awaiting input and two active agents across the sample Atlas and Beacon projects.",
+      "caption": "See which sessions need your attention across projects."
+    },
+    {
+      "path": "marketplace/map.webp",
+      "alt": "The Atlas session map branches from an offline map plan into tile caching and storage limits. Both branches connect to an offline test.",
+      "caption": "Zoom and pan through linked sessions and open a bookmarked fork point."
+    },
+    {
+      "path": "marketplace/bookmark.webp",
+      "alt": "The Cache policy bookmark opens a Markdown reply about offline maps with previous and next reply buttons and a Find in chat phrase.",
+      "caption": "Revisit a saved reply and browse the conversation around it."
+    }
+  ]
 }
