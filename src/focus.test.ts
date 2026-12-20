@@ -72,8 +72,8 @@ test('conversation reader excludes tools/system and refuses identity mismatches'
   )
 })
 
-test('native chats open the workspace with a notice and never switch a terminal', async () => {
-  const host = mockHost({ results: { 'workspace.open': { opened: true } } })
+test('native chats open the workspace quietly and never switch a terminal', async () => {
+  const host = mockHost({ results: { 'workspace.readContext': null, 'workspace.open': { opened: true } } })
   const worker = await mountWorker(
     {
       default(orca) {
@@ -93,9 +93,30 @@ test('native chats open the workspace with a notice and never switch a terminal'
   const result = (await worker.request('probe')) as Awaited<ReturnType<typeof focusSession>>
   assert.equal(result.opened, true)
   assert.equal(result.exact, false)
-  assert.match(result.message ?? '', /workspace/i)
-  assert.match(result.message ?? '', /chat/i)
+  assert.equal(result.message, undefined)
   assert.deepEqual(host.callsOf('workspace.open'), [{ workspaceId: 'w' }])
+  await worker.deactivate()
+})
+test('repeated chat clicks leave the focused workspace in place without claiming exact focus', async () => {
+  const host = mockHost({
+    results: {
+      'workspace.readContext': { workspaceId: 'w', branch: 'main', displayName: 'dev', terminals: [] },
+      'workspace.open': { opened: true },
+    },
+  })
+  const worker = await mountWorker(
+    {
+      default(orca) {
+        orca.panels.handle('probe', () =>
+          focusSession(orca, { ...session, paneKey: 'structured-agent-session-one:group' }),
+        )
+      },
+    },
+    { host },
+  )
+  for (let i = 0; i < 2; i++)
+    assert.deepEqual(await worker.request('probe'), { opened: true, exact: false })
+  assert.deepEqual(host.callsOf('workspace.open'), [])
   await worker.deactivate()
 })
 test('profile observation follows active group instead of a background terminal', async () => {

@@ -75,21 +75,17 @@ export async function focusSession(
       return { opened: false, exact: false, message: 'Orca did not confirm terminal focus.' }
     }
   }
+  // Orca can confirm the workspace, but not which native chat is selected.
+  if (live && chat) {
+    const current = await orca.host.call('workspace.readContext')
+    if (current?.workspaceId === s.workspaceId) return { opened: true, exact: false }
+  }
   const result = await orca.host.call('workspace.open', { workspaceId: s.workspaceId })
   if (live && !chat)
     return {
       opened: result.opened,
       exact: false,
       message: 'Terminal unavailable. Opened the workspace only.',
-    }
-  // Orca exposes no plugin call that selects a native chat tab.
-  if (live && chat)
-    return {
-      opened: result.opened,
-      exact: false,
-      message:
-        'Opened the workspace only. Orca cannot select a chat tab from a plugin. ' +
-        'Choose the chat in the workspace.',
     }
   return { opened: result.opened, exact: false }
 }
