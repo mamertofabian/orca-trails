@@ -18,6 +18,7 @@ import {
   ListItem,
 } from 'orca'
 import { priorities, day, sections, type DailyBriefing, type DailyItem } from './briefing'
+import { projectPill } from './location'
 import { stamp, refLabel } from './context'
 import type { Session, Snapshot } from './protocol'
 
@@ -91,7 +92,7 @@ function formattedBriefing(brief: DailyBriefing, source: Source) {
                   <Row justify="between" gap="xs">
                     <Box grow minWidth={0}>
                       <Row wrap gap="xs">
-                        <Badge>{item.project}</Badge>
+                        {projectPill(item.project)}
                         {item.branch && (
                           <Text size="xs" muted>
                             {item.branch === 'HEAD' ? 'Detached HEAD' : '⎇ ' + item.branch}

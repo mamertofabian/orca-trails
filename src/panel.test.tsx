@@ -783,7 +783,7 @@ test('project and branch have a separate line and Find matches a branch distinct
       },
     }),
   })
-  assert.ok(view.find({ type: 'Badge', text: 'Studio' }))
+  assert.ok(view.find({ type: 'Text', text: 'Studio' }))
   assert.ok(view.find({ type: 'Text', text: /release\/next/ }))
   await view.press({ text: 'Find' })
   await view.type({ label: 'Search' }, 'release/next')

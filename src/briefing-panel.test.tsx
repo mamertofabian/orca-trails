@@ -57,6 +57,7 @@ test('daily queue opens the chosen brief and defers Git and model work until req
   await view.press({ label: 'Needs you · Film' })
   await view.press({ text: 'Generate local briefing' })
   assert.ok(view.find({ text: 'Review the mix' }))
+  assert.equal(view.find({ type: 'Box', text: 'Film' })?.props.background, 'warning')
   assert.ok(view.find({ text: 'Decisions' }))
   assert.ok(view.find({ label: /No reply text/ }))
   await view.press({ label: 'Open session' })
