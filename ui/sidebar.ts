@@ -1,10 +1,20 @@
 import { render, type ComponentChild } from 'preact'
 import Panel, { setup, graphState, graphActions, screenKey } from '../src/panel'
+import { selectedAnnotations } from '../src/continuity'
 import { createGraph } from '../src/graph'
 import { start, report } from './state'
 const panel = document.getElementById('panel')!
 const graph = document.getElementById('graph')!
-const update = createGraph(graph, graphActions.navigate, graphActions.edit, graphActions.fail)
+const update = createGraph(
+  graph,
+  graphActions.navigate,
+  graphActions.edit,
+  graphActions.fail,
+  (root, id, data) => {
+    const content = id && selectedAnnotations(id, data.trail.marks?.[id], 'map', graphActions.edit)
+    render(content as unknown as ComponentChild, root)
+  },
+)
 let lastScreen = ''
 function draw() {
   const screen = screenKey()

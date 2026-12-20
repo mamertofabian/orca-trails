@@ -114,7 +114,7 @@ textarea {
   font-size: 13px;
 }
 .check,
-.trails-graph label {
+.trails-graph .graph-filters label {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -392,4 +392,39 @@ hr {
 .markdown td {
   border: 1px solid var(--line);
   padding: 5px;
+}
+
+#graph footer > #summary,
+#graph footer > #info {
+  display: contents;
+}
+.annotation-previews button {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  text-align: left;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.session-row .annotation-previews button {
+  -webkit-line-clamp: 1;
+}
+.annotation-actions {
+  flex-shrink: 0;
+}
+.annotation-actions .icon-only {
+  width: 26px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .session-row:not(:hover, :focus-within) .annotation-actions {
+    opacity: 0;
+  }
+}
+.annotation-previews .accent {
+  color: var(--cyan);
+  border-color: transparent;
+}
+#graph footer:has(#annotations textarea) {
+  max-height: 58vh;
 }

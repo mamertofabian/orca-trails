@@ -1,7 +1,7 @@
 /** @jsxImportSource preact */
 import type * as UI from 'orca'
 import { type ComponentChildren, type JSX } from 'preact'
-import { useState } from 'preact/hooks'
+import { useState, useLayoutEffect, useRef } from 'preact/hooks'
 export { atom, read, set, on, plugin } from './state'
 export { Markdown } from './markdown'
 
@@ -9,6 +9,7 @@ type Props<T> = Omit<T, 'children'> & { children?: ComponentChildren }
 const gap = { none: 0, xs: 4, sm: 8, md: 12, lg: 16 }
 export function Box({
   children,
+  className,
   direction = 'column',
   align,
   justify,
@@ -24,7 +25,7 @@ export function Box({
   width,
   height,
   scroll,
-}: Props<UI.BoxProps>) {
+}: Props<UI.BoxProps> & { className?: string }) {
   const style: JSX.CSSProperties = {
     flexDirection: direction,
     alignItems: align,
@@ -42,6 +43,7 @@ export function Box({
     <div
       class={[
         'box',
+        className,
         background && 'bg-' + background,
         border && 'border',
         border === 'accent' && 'accent',
@@ -97,6 +99,7 @@ const paths: Record<string, string> = {
   folder: 'M2 6Q2 4 4 4H9L12 7H20Q22 7 22 9V18Q22 20 20 20H4Q2 20 2 18Z',
   activity: 'M2 12H7L10 3L14 21L17 12H22',
   bell: 'M4 17H20L18 14V9A6 6 0 0 0 6 9V14ZM10 20Q12 23 14 20',
+  edit: 'M3 4H12L21 13L13 21L3 11ZM8 8a1 1 0 1 0 .1 0',
   check: 'M4 12L9 17L20 6',
   add: 'M4 12H20M12 4V20',
   flag: 'M5 21V3L19 8L5 13',
@@ -200,12 +203,44 @@ export function ListItem({
 function field(p: UI.InputProps | UI.TextareaProps | UI.SelectProps) {
   return { 'aria-label': p.label, disabled: p.disabled, value: p.value ?? p.defaultValue ?? '' }
 }
-export function Input(p: UI.InputProps) {
+// A draft may remount when sessions reorder. Only an explicit click should take focus.
+const handledFocus = new WeakSet<object>()
+type EditorKeys = { focusRequest?: object; onEscape?: () => void }
+function useEditorKeys<T extends HTMLInputElement | HTMLTextAreaElement>(
+  p: (UI.InputProps | UI.TextareaProps) & EditorKeys,
+) {
+  const ref = useRef<T>(null)
+  useLayoutEffect(() => {
+    const request = p.focusRequest
+    if (!request || handledFocus.has(request)) return
+    handledFocus.add(request)
+    ref.current?.focus()
+  }, [p.focusRequest])
+  return {
+    ref,
+    onKeyDown(e: JSX.TargetedKeyboardEvent<T>) {
+      if (e.isComposing) return
+      if (e.key === 'Escape' && p.onEscape) {
+        e.preventDefault()
+        p.onEscape()
+      } else if (
+        e.key === 'Enter' &&
+        p.onSubmit &&
+        (e.currentTarget instanceof HTMLInputElement || e.ctrlKey || e.metaKey)
+      ) {
+        e.preventDefault()
+        p.onSubmit(e.currentTarget.value)
+      }
+    },
+  }
+}
+export function Input(p: UI.InputProps & EditorKeys) {
   return (
     <label class="field">
       {!p.labelHidden && p.label}
       <input
         {...field(p)}
+        {...useEditorKeys<HTMLInputElement>(p)}
         type={p.type}
         readOnly={!p.onChange}
         placeholder={p.placeholder}
@@ -215,12 +250,13 @@ export function Input(p: UI.InputProps) {
     </label>
   )
 }
-export function Textarea(p: UI.TextareaProps) {
+export function Textarea(p: UI.TextareaProps & EditorKeys) {
   return (
     <label class="field">
       {!p.labelHidden && p.label}
       <textarea
         {...field(p)}
+        {...useEditorKeys<HTMLTextAreaElement>(p)}
         placeholder={p.placeholder}
         rows={p.rows}
         maxLength={p.maxLength}

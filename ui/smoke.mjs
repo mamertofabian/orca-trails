@@ -53,7 +53,21 @@ try {
           window.calls.push([name, input])
           if (name === 'trails.list')
             return { sessions, trail, tools: ['codex', 'claude'], warnings: [] }
-          if (name === 'trails.edit') return trail
+          if (name === 'trails.edit') {
+            if (input.action === 'annotate') {
+              if (!input.tags.length && !input.note && window.rejectClear) {
+                window.rejectClear = false
+                throw Error('Could not clear annotations')
+              }
+              if (input.tags.includes('invalid')) throw Error('Invalid test tag')
+              trail.marks[input.id] = {
+                ...trail.marks[input.id],
+                tags: input.tags,
+                note: input.note.trim(),
+              }
+            }
+            return trail
+          }
           if (name === 'trails.brief') return { insights: [] }
           if (name === 'trails.response')
             return {
@@ -83,6 +97,82 @@ try {
   const checkTitle = async () => assert.ok(await page.getByText(combined).first().isVisible())
   await checkTitle()
   assert.equal(await page.getByText('Cache tiles — Cache tiles').count(), 0)
+  const tags = page.getByLabel('Tags', { exact: true })
+  const note = page.getByLabel('Note', { exact: true })
+  const focused = async (field) =>
+    assert.ok(await field.evaluate((el) => el === document.activeElement))
+  const editFirst = async (name) => {
+    const action = page.getByRole('button', { name, exact: true }).first()
+    await action.hover()
+    await action.click()
+  }
+  const firstActions = page.locator('.session-row .annotation-actions').first()
+  const opacity = () => firstActions.evaluate((el) => getComputedStyle(el).opacity)
+  assert.equal(await opacity(), '0')
+  await firstActions.getByRole('button').first().focus()
+  assert.equal(await opacity(), '1')
+  await page.mouse.move(0, 0)
+  await editFirst('Edit tags')
+  await focused(tags)
+  await tags.fill('review, draft')
+  await tags.press('Enter')
+  await click('#review #draft')
+  await focused(tags)
+  await tags.fill('invalid')
+  await click('Save')
+  await page.getByText('Invalid test tag').first().waitFor()
+  await note.focus()
+  await editFirst('Edit tags')
+  await focused(tags)
+  assert.ok(await page.getByText('Invalid test tag').first().isVisible())
+  assert.equal(await tags.inputValue(), 'invalid')
+  await tags.fill('revised')
+  assert.equal(await page.getByText('Invalid test tag').count(), 0)
+  await tags.press('Escape')
+  await editFirst('Edit note')
+  await focused(note)
+  await note.fill('Remember')
+  await note.press('Enter')
+  await note.press('Control+Enter')
+  await click('Remember')
+  await focused(note)
+  await note.fill('discard')
+  await note.press('Escape')
+  await checkWidth()
+  for (const tab of ['Find', 'Visits', 'Outline', 'Map']) {
+    await click(tab)
+    if (tab === 'Map') await page.locator('.node[data-id="0"]').click()
+    assert.equal(await button('Clear tags and note').count(), 0)
+    await click('#review #draft')
+    await focused(tags)
+    await click('Clear tags and note')
+    assert.equal(await tags.isDisabled(), true)
+    await click('Cancel')
+    assert.equal(await tags.isEnabled(), true)
+    await checkWidth()
+    assert.equal(
+      await note.evaluate((el) => el.parentElement.scrollWidth <= el.parentElement.clientWidth),
+      true,
+    )
+    assert.equal(await note.inputValue(), 'Remember')
+    await note.fill('Changed from ' + tab)
+    await click('Save')
+    await click('Changed from ' + tab)
+    await focused(note)
+    await note.fill('Remember')
+    await note.press('Control+Enter')
+    await checkWidth()
+  }
+  await click('Now')
+  await click('Remember')
+  await click('Cancel')
+  assert.ok(
+    (await page.evaluate(() => window.calls)).every(
+      ([name, input]) =>
+        name === 'trails.list' ||
+        (name === 'trails.edit' && input.action === 'annotate' && input.id === '0'),
+    ),
+  )
   const start = await button('Map').boundingBox()
   await click('Map')
   assert.deepEqual(await button('Map').boundingBox(), start)
@@ -165,6 +255,28 @@ try {
   await page.setViewportSize({ width: 320, height: 720 })
   await checkWidth()
   await click('Now')
+  await click('Remember')
+  await checkWidth()
+  await note.fill('Keep draft')
+  await click('Clear tags and note')
+  await page.getByText(/unsaved/i).first().waitFor()
+  await checkWidth()
+  await click('Cancel')
+  assert.equal(await note.inputValue(), 'Keep draft')
+  await page.evaluate(() => (window.rejectClear = true))
+  await click('Clear tags and note')
+  await click('Clear both')
+  await page.getByText('Could not clear annotations').waitFor()
+  await click('Cancel')
+  assert.equal(await note.inputValue(), 'Keep draft')
+  await note.press('Escape')
+  assert.equal(await button('Clear tags and note').count(), 0)
+  await click('Remember')
+  await click('Clear tags and note')
+  await click('Clear both')
+  assert.equal(await button('Remember').count(), 0)
+  assert.equal(await button('#review #draft').count(), 0)
+  assert.equal(await button('Clear tags and note').count(), 0)
   await page.getByLabel('Hold order').check()
   await click('Map')
   await click('Now')
@@ -178,7 +290,7 @@ try {
   })
   assert.equal(await page.locator('#failure').textContent(), '')
   assert.deepEqual(errors, [])
-  console.log('Single sidebar navigation, filters, map, bookmarks and Markdown passed')
+  console.log('Sidebar navigation, inline annotations, filters, map, bookmarks and Markdown passed')
 } finally {
   await browser.close()
 }

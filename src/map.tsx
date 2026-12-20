@@ -16,6 +16,7 @@ import {
   type TreeItem,
 } from 'orca'
 import type { Snapshot, Change, Session } from './protocol'
+import { selectedAnnotations } from './continuity'
 import { marker } from './marks'
 import { locationRow } from './location'
 import { infer, stamp, refLabel, sessionLabel } from './context'
@@ -180,7 +181,7 @@ function optionLabel(session: Session, title: string, now: number) {
 export function sessionMap(
   data: Snapshot,
   choose: (id: string) => unknown,
-  edit: (c: Change) => unknown,
+  edit: (c: Change) => Promise<boolean>,
   link: (id: string) => void,
 ) {
   const { sessions, trail } = data
@@ -296,6 +297,7 @@ export function sessionMap(
             {sessionLabel(focus).slice(0, 155)}
           </Text>
           {locationRow(focus)}
+          {selectedAnnotations(focus.id, trail.marks?.[focus.id], 'outline', edit)}
           <Text muted size="sm">
             {focus.agent} · {focus.archived ? 'Saved' : focus.state}
           </Text>

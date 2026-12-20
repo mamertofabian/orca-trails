@@ -71,8 +71,8 @@
     }
   }
   function L(n2, l3, u6, t3, i3, r3, o3, e3, f4, c3, a3) {
-    var s3, h2, p3, v4, y4, _3, g3 = t3 && t3.__k || w, m4 = l3.length;
-    for (f4 = T(u6, l3, g3, f4, m4), s3 = 0; s3 < m4; s3++) null != (p3 = u6.__k[s3]) && (h2 = -1 != p3.__i && g3[p3.__i] || d, p3.__i = s3, _3 = q(n2, p3, h2, i3, r3, o3, e3, f4, c3, a3), v4 = p3.__e, p3.ref && h2.ref != p3.ref && (h2.ref && J(h2.ref, null, p3), a3.push(p3.ref, p3.__c || v4, p3)), null == y4 && null != v4 && (y4 = v4), 4 & p3.__u ? (f4 = j(p3, f4, n2), h2.__e && (h2.__e = null)) : "function" == typeof p3.type && void 0 !== _3 ? f4 = _3 : v4 && (f4 = v4.nextSibling), p3.__u &= -7);
+    var s3, h2, p3, v4, y4, _4, g3 = t3 && t3.__k || w, m4 = l3.length;
+    for (f4 = T(u6, l3, g3, f4, m4), s3 = 0; s3 < m4; s3++) null != (p3 = u6.__k[s3]) && (h2 = -1 != p3.__i && g3[p3.__i] || d, p3.__i = s3, _4 = q(n2, p3, h2, i3, r3, o3, e3, f4, c3, a3), v4 = p3.__e, p3.ref && h2.ref != p3.ref && (h2.ref && J(h2.ref, null, p3), a3.push(p3.ref, p3.__c || v4, p3)), null == y4 && null != v4 && (y4 = v4), 4 & p3.__u ? (f4 = j(p3, f4, n2), h2.__e && (h2.__e = null)) : "function" == typeof p3.type && void 0 !== _4 ? f4 = _4 : v4 && (f4 = v4.nextSibling), p3.__u &= -7);
     return u6.__e = y4, f4;
   }
   function T(n2, l3, u6, t3, i3) {
@@ -133,7 +133,7 @@
     };
   }
   function q(n2, u6, t3, i3, r3, o3, e3, f4, c3, a3) {
-    var s3, h2, p3, v4, y4, d3, _3, k4, x3, M2, I3, P3, A2, H3, T3, j4, F2 = u6.type;
+    var s3, h2, p3, v4, y4, d3, _4, k4, x3, M2, I3, P3, A3, H3, T4, j4, F2 = u6.type;
     if (void 0 !== u6.constructor) return null;
     128 & t3.__u && (c3 = !!(32 & t3.__u), o3 = [f4 = u6.__e = t3.__e]), (s3 = l.__b) && s3(u6);
     n: if ("function" == typeof F2) {
@@ -148,14 +148,14 @@
             break n;
           }
           null != p3.componentWillUpdate && p3.componentWillUpdate(x3, p3.__s, P3), M2 && null != p3.componentDidUpdate && p3.__h.push(function() {
-            p3.componentDidUpdate(y4, d3, _3);
+            p3.componentDidUpdate(y4, d3, _4);
           });
         }
-        if (p3.context = P3, p3.props = x3, p3.__P = n2, p3.__e = false, A2 = l.__r, H3 = 0, M2) p3.state = p3.__s, p3.__d = false, A2 && A2(u6), s3 = p3.render(p3.props, p3.state, p3.context), w.push.apply(p3.__h, p3._sb), p3._sb = [];
+        if (p3.context = P3, p3.props = x3, p3.__P = n2, p3.__e = false, A3 = l.__r, H3 = 0, M2) p3.state = p3.__s, p3.__d = false, A3 && A3(u6), s3 = p3.render(p3.props, p3.state, p3.context), w.push.apply(p3.__h, p3._sb), p3._sb = [];
         else do {
-          p3.__d = false, A2 && A2(u6), s3 = p3.render(p3.props, p3.state, p3.context), p3.state = p3.__s;
+          p3.__d = false, A3 && A3(u6), s3 = p3.render(p3.props, p3.state, p3.context), p3.state = p3.__s;
         } while (p3.__d && ++H3 < 25);
-        p3.state = p3.__s, null != p3.getChildContext && (i3 = m(m({}, i3), p3.getChildContext())), M2 && !v4 && null != p3.getSnapshotBeforeUpdate && (_3 = p3.getSnapshotBeforeUpdate(y4, d3)), T3 = null != s3 && s3.type === S && null == s3.key ? E(s3.props.children) : s3, f4 = L(n2, g(T3) ? T3 : [T3], u6, t3, i3, r3, o3, e3, f4, c3, a3), p3.base = u6.__e, u6.__u &= -161, p3.__h.length && e3.push(p3), k4 && (p3.__E = p3.__ = null);
+        p3.state = p3.__s, null != p3.getChildContext && (i3 = m(m({}, i3), p3.getChildContext())), M2 && !v4 && null != p3.getSnapshotBeforeUpdate && (_4 = p3.getSnapshotBeforeUpdate(y4, d3)), T4 = null != s3 && s3.type === S && null == s3.key ? E(s3.props.children) : s3, f4 = L(n2, g(T4) ? T4 : [T4], u6, t3, i3, r3, o3, e3, f4, c3, a3), p3.base = u6.__e, u6.__u &= -161, p3.__h.length && e3.push(p3), k4 && (p3.__E = p3.__ = null);
       } catch (n3) {
         if (e3.length = h2, u6.__v = null, c3 || null != o3) {
           if (n3.then) {
@@ -187,7 +187,7 @@
     return "object" != typeof n2 || null == n2 || n2.__b > 0 ? n2 : g(n2) ? n2.map(E) : void 0 !== n2.constructor ? null : m({}, n2);
   }
   function G(u6, t3, i3, r3, o3, e3, f4, c3, a3) {
-    var s3, h2, p3, v4, y4, w4, _3, m4 = i3.props || d, k4 = t3.props, x3 = t3.type;
+    var s3, h2, p3, v4, y4, w4, _4, m4 = i3.props || d, k4 = t3.props, x3 = t3.type;
     if ("svg" == x3 ? o3 = "http://www.w3.org/2000/svg" : "math" == x3 ? o3 = "http://www.w3.org/1998/Math/MathML" : o3 || (o3 = "http://www.w3.org/1999/xhtml"), null != e3) {
       for (s3 = 0; s3 < e3.length; s3++) if ((y4 = e3[s3]) && "setAttribute" in y4 == !!x3 && (x3 ? y4.localName == x3 : 3 == y4.nodeType)) {
         u6 = y4, e3[s3] = null;
@@ -202,10 +202,10 @@
     else {
       if (e3 = "textarea" == x3 && null != k4.defaultValue ? null : e3 && n.call(u6.childNodes), !c3 && null != e3) for (m4 = {}, s3 = 0; s3 < u6.attributes.length; s3++) m4[(y4 = u6.attributes[s3]).name] = y4.value;
       for (s3 in m4) y4 = m4[s3], "dangerouslySetInnerHTML" == s3 ? p3 = y4 : "children" == s3 || s3 in k4 || "value" == s3 && "defaultValue" in k4 || "checked" == s3 && "defaultChecked" in k4 || N(u6, s3, null, y4, o3);
-      for (s3 in k4) y4 = k4[s3], "children" == s3 ? v4 = y4 : "dangerouslySetInnerHTML" == s3 ? h2 = y4 : "value" == s3 ? w4 = y4 : "checked" == s3 ? _3 = y4 : c3 && "function" != typeof y4 || m4[s3] === y4 || N(u6, s3, y4, m4[s3], o3);
+      for (s3 in k4) y4 = k4[s3], "children" == s3 ? v4 = y4 : "dangerouslySetInnerHTML" == s3 ? h2 = y4 : "value" == s3 ? w4 = y4 : "checked" == s3 ? _4 = y4 : c3 && "function" != typeof y4 || m4[s3] === y4 || N(u6, s3, y4, m4[s3], o3);
       if (h2) c3 || p3 && (h2.__html == p3.__html || h2.__html == u6.innerHTML) || (u6.innerHTML = h2.__html), t3.__k = [];
       else if (p3 && (u6.innerHTML = ""), L("template" == t3.type ? u6.content : u6, g(v4) ? v4 : [v4], t3, i3, r3, "foreignObject" == x3 ? "http://www.w3.org/1999/xhtml" : o3, e3, f4, e3 ? e3[0] : i3.__k && $(i3, 0), c3, a3), null != e3) for (s3 = e3.length; s3--; ) b(e3[s3]);
-      c3 && "textarea" != x3 || (s3 = "value", "progress" == x3 && null == w4 ? u6.removeAttribute("value") : null != w4 && (w4 !== u6[s3] || "progress" == x3 && !w4 || "option" == x3 && w4 != m4[s3]) && N(u6, s3, w4, m4[s3], o3), s3 = "checked", null != _3 && _3 != u6[s3] && N(u6, s3, _3, m4[s3], o3));
+      c3 && "textarea" != x3 || (s3 = "value", "progress" == x3 && null == w4 ? u6.removeAttribute("value") : null != w4 && (w4 !== u6[s3] || "progress" == x3 && !w4 || "option" == x3 && w4 != m4[s3]) && N(u6, s3, w4, m4[s3], o3), s3 = "checked", null != _4 && _4 != u6[s3] && N(u6, s3, _4, m4[s3], o3));
     }
     return u6;
   }
@@ -312,6 +312,19 @@
     }
     return o3.__N || o3.__;
   }
+  function _2(n2, u6) {
+    var i3 = s2(t2++, 4);
+    !c2.__s && C2(i3.__H, u6) && (i3.__ = n2, i3.u = u6, r2.__h.push(i3));
+  }
+  function A2(n2) {
+    return o2 = 5, T2(function() {
+      return { current: n2 };
+    }, []);
+  }
+  function T2(n2, r3) {
+    var u6 = s2(t2++, 7);
+    return C2(u6.__H, r3) && (u6.__ = n2(), u6.__H = r3, u6.__h = n2), u6.__;
+  }
   function j2() {
     for (var n2; n2 = f2.shift(); ) {
       var t3 = n2.__H;
@@ -375,6 +388,11 @@
   function B2(n2) {
     var t3 = r2;
     n2.__c = n2.__(), r2 = t3;
+  }
+  function C2(n2, t3) {
+    return !n2 || n2.length !== t3.length || t3.some(function(t4, r3) {
+      return t4 !== n2[r3];
+    });
   }
   function D2(n2, t3) {
     return "function" == typeof t3 ? t3(n2) : t3;
@@ -464,7 +482,7 @@
   function G2(u6) {
     O2 = u6;
   }
-  var _2 = { exec: () => null };
+  var _3 = { exec: () => null };
   function k3(u6, e3 = "") {
     let t3 = typeof u6 == "string" ? u6 : u6.source, n2 = { replace: (r3, i3) => {
       let s3 = typeof i3 == "string" ? i3 : i3.source;
@@ -483,7 +501,7 @@
   var Re = /^(?:[ \t]*(?:\n|$))+/;
   var Oe = /^((?: {4}| {0,3}\t)[^\n]+(?:\n(?:[ \t]*(?:\n|$))*)?)+/;
   var Te = /^ {0,3}(`{3,}(?=[^`\n]*(?:\n|$))|~{3,})([^\n]*)(?:\n|$)(?:|([\s\S]*?)(?:\n|$))(?: {0,3}\1[~`]* *(?=\n|$)|$)/;
-  var C2 = /^ {0,3}((?:-[\t ]*){3,}|(?:_[ \t]*){3,}|(?:\*[ \t]*){3,})(?:\n+|$)/;
+  var C3 = /^ {0,3}((?:-[\t ]*){3,}|(?:_[ \t]*){3,}|(?:\*[ \t]*){3,})(?:\n+|$)/;
   var we = /^ {0,3}(#{1,6})(?=\s|$)(.*)(?:\n+|$)/;
   var Q2 = / {0,3}(?:[*+-]|\d{1,9}[.)])/;
   var se = /^(?!bull |blockCode|fences|blockquote|heading|html|table)((?:.|\n(?!\s*?\n|bull |blockCode|fences|blockquote|heading|html|table))+?)\n {0,3}(=+|-+) *(?:\n+|$)/;
@@ -497,12 +515,12 @@
   var v3 = "address|article|aside|base|basefont|blockquote|body|caption|center|col|colgroup|dd|details|dialog|dir|div|dl|dt|fieldset|figcaption|figure|footer|form|frame|frameset|h[1-6]|head|header|hr|html|iframe|legend|li|link|main|menu|menuitem|meta|nav|noframes|ol|optgroup|option|p|param|search|section|summary|table|tbody|td|tfoot|th|thead|title|tr|track|ul";
   var U = /<!--(?:-?>|[\s\S]*?(?:-->|$))/;
   var _e = k3("^ {0,3}(?:<(script|pre|style|textarea)[\\s>][\\s\\S]*?(?:</\\1>[^\\n]*\\n+|$)|comment[^\\n]*(\\n+|$)|<\\?[\\s\\S]*?(?:\\?>\\n*|$)|<![A-Z][\\s\\S]*?(?:>\\n*|$)|<!\\[CDATA\\[[\\s\\S]*?(?:\\]\\]>\\n*|$)|</?(tag)(?: +|\\n|/?>)[\\s\\S]*?(?:(?:\\n[ 	]*)+\\n|$)|<(?!script|pre|style|textarea)([a-z][\\w-]*)(?:attribute)*? */?>(?=[ \\t]*(?:\\n|$))[\\s\\S]*?(?:(?:\\n[ 	]*)+\\n|$)|</(?!script|pre|style|textarea)[a-z][\\w-]*\\s*>(?=[ \\t]*(?:\\n|$))[\\s\\S]*?(?:(?:\\n[ 	]*)+\\n|$))", "i").replace("comment", U).replace("tag", v3).replace("attribute", / +[a-zA-Z:_][\w.:-]*(?: *= *"[^"\n]*"| *= *'[^'\n]*'| *= *[^\s"'=<>`]+)?/).getRegex();
-  var oe = k3(j3).replace("hr", C2).replace("heading", " {0,3}#{1,6}(?:\\s|$)").replace("|lheading", "").replace("|table", "").replace("blockquote", " {0,3}>").replace("fences", " {0,3}(?:`{3,}(?=[^`\\n]*\\n)|~{3,})[^\\n]*\\n").replace("list", " {0,3}(?:[*+-]|1[.)])[ \\t]").replace("html", "</?(?:tag)(?: +|\\n|/?>)|<(?:script|pre|style|textarea|!--)").replace("tag", v3).getRegex();
+  var oe = k3(j3).replace("hr", C3).replace("heading", " {0,3}#{1,6}(?:\\s|$)").replace("|lheading", "").replace("|table", "").replace("blockquote", " {0,3}>").replace("fences", " {0,3}(?:`{3,}(?=[^`\\n]*\\n)|~{3,})[^\\n]*\\n").replace("list", " {0,3}(?:[*+-]|1[.)])[ \\t]").replace("html", "</?(?:tag)(?: +|\\n|/?>)|<(?:script|pre|style|textarea|!--)").replace("tag", v3).getRegex();
   var Le = k3(/^( {0,3}> ?(paragraph|[^\n]*)(?:\n|$))+/).replace("paragraph", oe).getRegex();
-  var K2 = { blockquote: Le, code: Oe, def: Se, fences: Te, heading: we, hr: C2, html: _e, lheading: ie, list: $e, newline: Re, paragraph: oe, table: _2, text: Pe };
-  var ne = k3("^ *([^\\n ].*)\\n {0,3}((?:\\| *)?:?-+:? *(?:\\| *:?-+:? *)*(?:\\| *)?)(?:\\n((?:(?! *\\n|hr|heading|blockquote|code|fences|list|html).*(?:\\n|$))*)\\n*|$)").replace("hr", C2).replace("heading", " {0,3}#{1,6}(?:\\s|$)").replace("blockquote", " {0,3}>").replace("code", "(?: {4}| {0,3}	)[^\\n]").replace("fences", " {0,3}(?:`{3,}(?=[^`\\n]*\\n)|~{3,})[^\\n]*\\n").replace("list", " {0,3}(?:[*+-]|1[.)])[ \\t]").replace("html", "</?(?:tag)(?: +|\\n|/?>)|<(?:script|pre|style|textarea|!--)").replace("tag", v3).getRegex();
-  var Me = { ...K2, lheading: ye, table: ne, paragraph: k3(j3).replace("hr", C2).replace("heading", " {0,3}#{1,6}(?:\\s|$)").replace("|lheading", "").replace("table", ne).replace("blockquote", " {0,3}>").replace("fences", " {0,3}(?:`{3,}(?=[^`\\n]*\\n)|~{3,})[^\\n]*\\n").replace("list", " {0,3}(?:[*+-]|1[.)])[ \\t]").replace("html", "</?(?:tag)(?: +|\\n|/?>)|<(?:script|pre|style|textarea|!--)").replace("tag", v3).getRegex() };
-  var ze = { ...K2, html: k3(`^ *(?:comment *(?:\\n|\\s*$)|<(tag)[\\s\\S]+?</\\1> *(?:\\n{2,}|\\s*$)|<tag(?:"[^"]*"|'[^']*'|\\s[^'"/>\\s]*)*?/?> *(?:\\n{2,}|\\s*$))`).replace("comment", U).replace(/tag/g, "(?!(?:a|em|strong|small|s|cite|q|dfn|abbr|data|time|code|var|samp|kbd|sub|sup|i|b|u|mark|ruby|rt|rp|bdi|bdo|span|br|wbr|ins|del|img)\\b)\\w+(?!:|[^\\w\\s@]*@)\\b").getRegex(), def: /^ *\[([^\]]+)\]: *<?([^\s>]+)>?(?: +(["(][^\n]+[")]))? *(?:\n+|$)/, heading: /^(#{1,6})(.*)(?:\n+|$)/, fences: _2, lheading: /^(.+?)\n {0,3}(=+|-+) *(?:\n+|$)/, paragraph: k3(j3).replace("hr", C2).replace("heading", ` *#{1,6} *[^
+  var K2 = { blockquote: Le, code: Oe, def: Se, fences: Te, heading: we, hr: C3, html: _e, lheading: ie, list: $e, newline: Re, paragraph: oe, table: _3, text: Pe };
+  var ne = k3("^ *([^\\n ].*)\\n {0,3}((?:\\| *)?:?-+:? *(?:\\| *:?-+:? *)*(?:\\| *)?)(?:\\n((?:(?! *\\n|hr|heading|blockquote|code|fences|list|html).*(?:\\n|$))*)\\n*|$)").replace("hr", C3).replace("heading", " {0,3}#{1,6}(?:\\s|$)").replace("blockquote", " {0,3}>").replace("code", "(?: {4}| {0,3}	)[^\\n]").replace("fences", " {0,3}(?:`{3,}(?=[^`\\n]*\\n)|~{3,})[^\\n]*\\n").replace("list", " {0,3}(?:[*+-]|1[.)])[ \\t]").replace("html", "</?(?:tag)(?: +|\\n|/?>)|<(?:script|pre|style|textarea|!--)").replace("tag", v3).getRegex();
+  var Me = { ...K2, lheading: ye, table: ne, paragraph: k3(j3).replace("hr", C3).replace("heading", " {0,3}#{1,6}(?:\\s|$)").replace("|lheading", "").replace("table", ne).replace("blockquote", " {0,3}>").replace("fences", " {0,3}(?:`{3,}(?=[^`\\n]*\\n)|~{3,})[^\\n]*\\n").replace("list", " {0,3}(?:[*+-]|1[.)])[ \\t]").replace("html", "</?(?:tag)(?: +|\\n|/?>)|<(?:script|pre|style|textarea|!--)").replace("tag", v3).getRegex() };
+  var ze = { ...K2, html: k3(`^ *(?:comment *(?:\\n|\\s*$)|<(tag)[\\s\\S]+?</\\1> *(?:\\n{2,}|\\s*$)|<tag(?:"[^"]*"|'[^']*'|\\s[^'"/>\\s]*)*?/?> *(?:\\n{2,}|\\s*$))`).replace("comment", U).replace(/tag/g, "(?!(?:a|em|strong|small|s|cite|q|dfn|abbr|data|time|code|var|samp|kbd|sub|sup|i|b|u|mark|ruby|rt|rp|bdi|bdo|span|br|wbr|ins|del|img)\\b)\\w+(?!:|[^\\w\\s@]*@)\\b").getRegex(), def: /^ *\[([^\]]+)\]: *<?([^\s>]+)>?(?: +(["(][^\n]+[")]))? *(?:\n+|$)/, heading: /^(#{1,6})(.*)(?:\n+|$)/, fences: _3, lheading: /^(.+?)\n {0,3}(=+|-+) *(?:\n+|$)/, paragraph: k3(j3).replace("hr", C3).replace("heading", ` *#{1,6} *[^
 ]`).replace("lheading", ie).replace("|table", "").replace("blockquote", " {0,3}>").replace("|fences", "").replace("|list", "").replace("|html", "").replace("|tag", "").getRegex() };
   var Ee = /^\\([!"#$%&'()*+,\-./:;<=>?@\[\]\\^_`{|}~])/;
   var Ie = /^(`+)([^`]|[^`][\s\S]*?[^`])\1(?!`)/;
@@ -536,7 +554,7 @@
   var he = k3(/^!?\[(ref)\](?:\[\])?/).replace("ref", F).getRegex();
   var Ve = k3("reflink|nolink(?!\\()", "g").replace("reflink", ce).replace("nolink", he).getRegex();
   var re = /[hH][tT][tT][pP][sS]?|[fF][tT][pP]/;
-  var X = { _backpedal: _2, anyPunctuation: Ue, autolink: Ke, blockSkip: qe, br: ae, code: Ie, del: _2, delLDelim: _2, delRDelim: _2, emStrongLDelim: ve, emStrongRDelimAst: Ze, emStrongRDelimUnd: Ne, escape: Ee, link: Je, nolink: he, punctuation: Ce, reflink: ce, reflinkSearch: Ve, tag: Xe, text: Ae, url: _2 };
+  var X = { _backpedal: _3, anyPunctuation: Ue, autolink: Ke, blockSkip: qe, br: ae, code: Ie, del: _3, delLDelim: _3, delRDelim: _3, emStrongLDelim: ve, emStrongRDelimAst: Ze, emStrongRDelimUnd: Ne, escape: Ee, link: Je, nolink: he, punctuation: Ce, reflink: ce, reflinkSearch: Ve, tag: Xe, text: Ae, url: _3 };
   var Ye = { ...X, link: k3(/^!?\[(label)\]\((.*?)\)/).replace("label", q2).getRegex(), reflink: k3(/^!?\[(label)\]\s*\[([^\]]*)\]/).replace("label", q2).getRegex() };
   var N2 = { ...X, emStrongRDelimAst: Ge, emStrongLDelim: He, delLDelim: Qe, delRDelim: Fe, url: k3(/^((?:protocol):\/\/|www\.)(?:[a-zA-Z0-9\-]+\.?)+[^\s<]*|^email/).replace("protocol", re).replace("email", /[A-Za-z0-9._+-]+(@)[a-zA-Z0-9-_]+(?:\.[a-zA-Z0-9-_]*[a-zA-Z0-9])+(?![-_])/).getRegex(), _backpedal: /(?:[^?!.,:;*_'"~()&]+|\([^)]*\)|&(?![a-zA-Z0-9]+;$)|[?!.,:;*_'"~)]+(?!$))+/, del: /^(~~?)(?=[^\s~])((?:\\[\s\S]|[^\\])*?(?:\\[\s\S]|[^\s~\\]))\1(?=[^~]|$)/, text: k3(/^([`~]+|[^`~])(?:(?= {2,}\n)|(?=[a-zA-Z0-9.!#$%&'*+\/=?_`{\|}~-]+@)|[\s\S]*?(?:(?=[\\<!\[`*~_]|\b_|protocol:\/\/|www\.|$)|[^ ](?= {2,}\n)|[^a-zA-Z0-9.!#$%&'*+\/=?_`{\|}~-](?=[a-zA-Z0-9.!#$%&'*+\/=?_`{\|}~-]+@)))/).replace("protocol", re).getRegex() };
   var et = { ...N2, br: k3(ae).replace("{2,}", "*").getRegex(), text: k3(N2.text).replace("\\b_", "\\b_| {2,}\\n").replace(/\{2,\}/g, "*").getRegex() };
@@ -544,7 +562,7 @@
   var E2 = { normal: X, gfm: N2, breaks: et, pedantic: Ye };
   var tt = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
   var ke = (u6) => tt[u6];
-  function T2(u6, e3) {
+  function T3(u6, e3) {
     if (e3) {
       if (m3.escapeTest.test(u6)) return u6.replace(m3.escapeReplace, ke);
     } else if (m3.escapeTestNoEncode.test(u6)) return u6.replace(m3.escapeReplaceNoEncode, ke);
@@ -716,17 +734,17 @@ ${c3}` : c3;
             let S2 = this.rules.other.nextBulletRegex(f4), Y = this.rules.other.hrRegex(f4), ee = this.rules.other.fencesBeginRegex(f4), te = this.rules.other.headingBeginRegex(f4), me = this.rules.other.htmlBeginRegex(f4), xe = this.rules.other.blockquoteBeginRegex(f4);
             for (; e3; ) {
               let Z = e3.split(`
-`, 1)[0], A2;
-              if (h2 = Z, this.options.pedantic ? (h2 = h2.replace(this.rules.other.listReplaceNesting, "  "), A2 = h2) : A2 = h2.replace(this.rules.other.tabCharGlobal, "    "), ee.test(h2) || te.test(h2) || me.test(h2) || xe.test(h2) || S2.test(h2) || Y.test(h2)) break;
-              if (A2.search(this.rules.other.nonSpaceChar) >= f4 || !h2.trim()) c3 += `
-` + A2.slice(f4);
+`, 1)[0], A3;
+              if (h2 = Z, this.options.pedantic ? (h2 = h2.replace(this.rules.other.listReplaceNesting, "  "), A3 = h2) : A3 = h2.replace(this.rules.other.tabCharGlobal, "    "), ee.test(h2) || te.test(h2) || me.test(h2) || xe.test(h2) || S2.test(h2) || Y.test(h2)) break;
+              if (A3.search(this.rules.other.nonSpaceChar) >= f4 || !h2.trim()) c3 += `
+` + A3.slice(f4);
               else {
                 if (R2 || d3.replace(this.rules.other.tabCharGlobal, "    ").search(this.rules.other.nonSpaceChar) >= 4 || ee.test(d3) || te.test(d3) || Y.test(d3)) break;
                 c3 += `
 ` + h2;
               }
               R2 = !h2.trim(), p3 += Z + `
-`, e3 = e3.substring(Z.length + 1), d3 = A2.slice(f4);
+`, e3 = e3.substring(Z.length + 1), d3 = A3.slice(f4);
             }
           }
           i3.loose || (a3 ? i3.loose = true : this.rules.other.doubleBlankLine.test(p3) && (a3 = true)), i3.items.push({ type: "list_item", raw: p3, task: !!this.options.gfm && this.rules.other.listIsTask.test(c3), loose: false, text: c3, tokens: [] }), i3.raw += p3;
@@ -1153,8 +1171,8 @@ ${c3}` : c3;
     code({ text: e3, lang: t3, escaped: n2 }) {
       let r3 = (t3 || "").match(m3.notSpaceStart)?.[0], i3 = e3.replace(m3.endingNewline, "") + `
 `;
-      return r3 ? '<pre><code class="language-' + T2(r3) + '">' + (n2 ? i3 : T2(i3, true)) + `</code></pre>
-` : "<pre><code>" + (n2 ? i3 : T2(i3, true)) + `</code></pre>
+      return r3 ? '<pre><code class="language-' + T3(r3) + '">' + (n2 ? i3 : T3(i3, true)) + `</code></pre>
+` : "<pre><code>" + (n2 ? i3 : T3(i3, true)) + `</code></pre>
 `;
     }
     blockquote({ tokens: e3 }) {
@@ -1232,7 +1250,7 @@ ${e3}</tr>
       return `<em>${this.parser.parseInline(e3)}</em>`;
     }
     codespan({ text: e3 }) {
-      return `<code>${T2(e3, true)}</code>`;
+      return `<code>${T3(e3, true)}</code>`;
     }
     br(e3) {
       return "<br>";
@@ -1245,18 +1263,18 @@ ${e3}</tr>
       if (i3 === null) return r3;
       e3 = i3;
       let s3 = '<a href="' + e3 + '"';
-      return t3 && (s3 += ' title="' + T2(t3) + '"'), s3 += ">" + r3 + "</a>", s3;
+      return t3 && (s3 += ' title="' + T3(t3) + '"'), s3 += ">" + r3 + "</a>", s3;
     }
     image({ href: e3, title: t3, text: n2, tokens: r3 }) {
       r3 && (n2 = this.parser.parseInline(r3, this.parser.textRenderer));
       let i3 = J2(e3);
-      if (i3 === null) return T2(n2);
+      if (i3 === null) return T3(n2);
       e3 = i3;
-      let s3 = `<img src="${e3}" alt="${T2(n2)}"`;
-      return t3 && (s3 += ` title="${T2(t3)}"`), s3 += ">", s3;
+      let s3 = `<img src="${e3}" alt="${T3(n2)}"`;
+      return t3 && (s3 += ` title="${T3(t3)}"`), s3 += ">", s3;
     }
     text(e3) {
-      return "tokens" in e3 && e3.tokens ? this.parser.parseInline(e3.tokens) : "escaped" in e3 && e3.escaped ? e3.text : T2(e3.text);
+      return "tokens" in e3 && e3.tokens ? this.parser.parseInline(e3.tokens) : "escaped" in e3 && e3.escaped ? e3.text : T3(e3.text);
     }
   };
   var $2 = class {
@@ -1623,7 +1641,7 @@ ${e3}</tr>
       return (n2) => {
         if (n2.message += `
 Please report this to https://github.com/markedjs/marked.`, e3) {
-          let r3 = "<p>An error occurred:</p><pre>" + T2(n2.message + "", true) + "</pre>";
+          let r3 = "<p>An error occurred:</p><pre>" + T3(n2.message + "", true) + "</pre>";
           return t3 ? Promise.resolve(r3) : r3;
         }
         if (t3) return Promise.reject(n2);
@@ -1758,6 +1776,7 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
   var gap = { none: 0, xs: 4, sm: 8, md: 12, lg: 16 };
   function Box({
     children,
+    className,
     direction = "column",
     align,
     justify,
@@ -1792,6 +1811,7 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
       {
         class: [
           "box",
+          className,
           background && "bg-" + background,
           border && "border",
           border === "accent" && "accent",
@@ -1842,6 +1862,7 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
     folder: "M2 6Q2 4 4 4H9L12 7H20Q22 7 22 9V18Q22 20 20 20H4Q2 20 2 18Z",
     activity: "M2 12H7L10 3L14 21L17 12H22",
     bell: "M4 17H20L18 14V9A6 6 0 0 0 6 9V14ZM10 20Q12 23 14 20",
+    edit: "M3 4H12L21 13L13 21L3 11ZM8 8a1 1 0 1 0 .1 0",
     check: "M4 12L9 17L20 6",
     add: "M4 12H20M12 4V20",
     flag: "M5 21V3L19 8L5 13",
@@ -1923,6 +1944,29 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
   function field(p3) {
     return { "aria-label": p3.label, disabled: p3.disabled, value: p3.value ?? p3.defaultValue ?? "" };
   }
+  var handledFocus = /* @__PURE__ */ new WeakSet();
+  function useEditorKeys(p3) {
+    const ref = A2(null);
+    _2(() => {
+      const request2 = p3.focusRequest;
+      if (!request2 || handledFocus.has(request2)) return;
+      handledFocus.add(request2);
+      ref.current?.focus();
+    }, [p3.focusRequest]);
+    return {
+      ref,
+      onKeyDown(e3) {
+        if (e3.isComposing) return;
+        if (e3.key === "Escape" && p3.onEscape) {
+          e3.preventDefault();
+          p3.onEscape();
+        } else if (e3.key === "Enter" && p3.onSubmit && (e3.currentTarget instanceof HTMLInputElement || e3.ctrlKey || e3.metaKey)) {
+          e3.preventDefault();
+          p3.onSubmit(e3.currentTarget.value);
+        }
+      }
+    };
+  }
   function Input(p3) {
     return /* @__PURE__ */ u5("label", { class: "field", children: [
       !p3.labelHidden && p3.label,
@@ -1930,6 +1974,7 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
         "input",
         {
           ...field(p3),
+          ...useEditorKeys(p3),
           type: p3.type,
           readOnly: !p3.onChange,
           placeholder: p3.placeholder,
@@ -1946,6 +1991,7 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
         "textarea",
         {
           ...field(p3),
+          ...useEditorKeys(p3),
           placeholder: p3.placeholder,
           rows: p3.rows,
           maxLength: p3.maxLength,
@@ -2343,6 +2389,316 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
     ] });
   }
 
+  // ../src/continuity.tsx
+  var clearing = atom(null);
+  function cancelClear() {
+    if (read(clearing) && !read(saving)) set(clearing, null);
+  }
+  var drafts = atom({});
+  function writeDraft(id, entry) {
+    if (read(clearing)?.id === id) cancelClear();
+    const next = { ...read(drafts) };
+    if (entry) next[id] = entry;
+    else delete next[id];
+    set(drafts, next);
+  }
+  var saving = atom(false);
+  function starButton(id, marked, edit3, compact = false) {
+    return /* @__PURE__ */ u5(
+      Button,
+      {
+        size: "sm",
+        variant: "ghost",
+        tone: marked ? "warning" : "neutral",
+        tooltip: marked ? "Remove star" : "Star session",
+        onPress: () => edit3({ action: "star", id }),
+        children: compact ? marked ? "\u2605" : "\u2606" : marked ? "\u2605 Unstar" : "\u2606 Star"
+      }
+    );
+  }
+  function begin(id, mark, slot, field2) {
+    const current = read(drafts)[id];
+    writeDraft(id, {
+      id,
+      slot,
+      focus: field2 && { field: field2 },
+      error: current?.error,
+      tags: current?.tags ?? mark?.tags?.join(", ") ?? "",
+      note: current?.note ?? mark?.note ?? ""
+    });
+  }
+  function editor(writing, edit3, mark, slot) {
+    const target = mark?.tags?.length ? mark.note ? "tags and note" : "tags" : mark?.note ? "note" : "";
+    const prompt = target && clearPrompt(writing, mark, slot, edit3, target);
+    const { id } = writing;
+    const save = async (value) => {
+      if (read(saving)) return;
+      set(saving, true);
+      try {
+        const ok = await edit3(
+          {
+            action: "annotate",
+            id,
+            note: value.note,
+            tags: value.tags.split(",").map((t3) => t3.trim())
+          },
+          (error2) => writeDraft(id, {
+            ...read(drafts)[id],
+            error: error2 instanceof Error ? error2.message : String(error2)
+          })
+        );
+        if (ok) writeDraft(id);
+      } finally {
+        set(saving, false);
+      }
+    };
+    const cancel = () => {
+      if (!read(saving)) writeDraft(id);
+    };
+    const field2 = (key) => ({
+      value: writing[key],
+      disabled: read(saving) || Boolean(prompt),
+      focusRequest: writing.focus?.field === key ? writing.focus : void 0,
+      onEscape: cancel,
+      onChange: (value) => writeDraft(id, { ...read(drafts)[id], error: void 0, [key]: value }),
+      onSubmit: () => save(read(drafts)[id])
+    });
+    return /* @__PURE__ */ u5(Stack, { gap: "xs", children: [
+      /* @__PURE__ */ u5(Input, { label: "Tags", placeholder: "review, audio, blocked", ...field2("tags") }),
+      /* @__PURE__ */ u5(
+        Textarea,
+        {
+          label: "Note",
+          rows: writing.slot ? 3 : 4,
+          maxLength: noteLimit,
+          placeholder: "Where did you stop? What should you do next?",
+          ...field2("note")
+        }
+      ),
+      prompt || /* @__PURE__ */ u5(Stack, { gap: "xs", children: [
+        /* @__PURE__ */ u5(Text, { muted: true, size: "xs", children: writing.slot ? "Comma-separated tags \xB7 Enter to save tags \xB7 Ctrl+Enter in notes \xB7 Esc to cancel" : "Separate tags with commas. Saved only in Trails." }),
+        writing.error && /* @__PURE__ */ u5(Text, { size: "xs", tone: "danger", children: writing.error }),
+        /* @__PURE__ */ u5(Row, { wrap: true, gap: "xs", justify: "between", children: [
+          /* @__PURE__ */ u5(Row, { gap: "xs", children: [
+            /* @__PURE__ */ u5(Button, { size: "sm", disabled: read(saving), onPress: () => save(writing), children: "Save" }),
+            /* @__PURE__ */ u5(Button, { size: "sm", variant: "ghost", disabled: read(saving), onPress: cancel, children: "Cancel" })
+          ] }),
+          target && /* @__PURE__ */ u5(
+            Button,
+            {
+              size: "xs",
+              variant: "ghost",
+              tone: "danger",
+              disabled: read(saving),
+              onPress: () => set(clearing, { id, slot }),
+              children: "Clear " + target
+            }
+          )
+        ] })
+      ] })
+    ] });
+  }
+  function clearPrompt(writing, mark, slot, edit3, target) {
+    const { id } = writing;
+    const request2 = read(clearing);
+    if (request2?.id !== id || request2.slot !== slot) return null;
+    const changed = writing.tags !== (mark?.tags?.join(", ") ?? "") || writing.note !== (mark?.note ?? "");
+    async function confirmClear() {
+      if (read(saving) || read(clearing) !== request2) return;
+      set(saving, true);
+      try {
+        const ok = await edit3(
+          { action: "annotate", id, tags: [], note: "" },
+          (error2) => set(clearing, { id, slot, error: error2 instanceof Error ? error2.message : String(error2) })
+        );
+        if (ok) {
+          set(clearing, null);
+          writeDraft(id);
+        }
+      } finally {
+        set(saving, false);
+      }
+    }
+    return /* @__PURE__ */ u5(Stack, { gap: "xs", children: [
+      /* @__PURE__ */ u5(Text, { weight: "medium", children: [
+        "Clear this session\u2019s ",
+        target,
+        "?"
+      ] }),
+      changed && /* @__PURE__ */ u5(Text, { size: "xs", tone: "warning", children: "Unsaved edits will also be discarded." }),
+      request2.error && /* @__PURE__ */ u5(Text, { size: "xs", tone: "danger", children: request2.error }),
+      /* @__PURE__ */ u5(Row, { children: [
+        /* @__PURE__ */ u5(Button, { size: "sm", variant: "ghost", disabled: read(saving), onPress: cancelClear, children: "Cancel" }),
+        /* @__PURE__ */ u5(Button, { size: "sm", tone: "danger", disabled: read(saving), onPress: confirmClear, children: target === "tags and note" ? "Clear both" : "Confirm clear" })
+      ] })
+    ] });
+  }
+  var actionRow = { gap: "none", className: "annotation-actions" };
+  var previews = { gap: "none", align: "start", className: "annotation-previews" };
+  function annotationButtons(id, mark, slot) {
+    return /* @__PURE__ */ u5(Row, { ...actionRow, children: [
+      /* @__PURE__ */ u5(
+        IconButton,
+        {
+          size: "xs",
+          variant: "ghost",
+          label: "Edit tags",
+          icon: "edit",
+          onPress: () => begin(id, mark, slot, "tags")
+        }
+      ),
+      /* @__PURE__ */ u5(
+        IconButton,
+        {
+          size: "xs",
+          variant: "ghost",
+          label: "Edit note",
+          icon: "file-text",
+          onPress: () => begin(id, mark, slot, "note")
+        }
+      )
+    ] });
+  }
+  function inlineAnnotations(id, mark, slot, edit3) {
+    const draft2 = read(drafts)[id];
+    if (draft2?.slot === slot) return editor(draft2, edit3, mark, slot);
+    if (!mark?.tags?.length && !mark?.note) return null;
+    return /* @__PURE__ */ u5(Stack, { ...previews, children: [
+      !!mark.tags?.length && /* @__PURE__ */ u5(
+        Button,
+        {
+          variant: "ghost",
+          size: "xs",
+          tone: "accent",
+          tooltip: "Edit tags",
+          onPress: () => begin(id, mark, slot, "tags"),
+          children: mark.tags.map((tag) => "#" + tag).join("  ")
+        }
+      ),
+      mark.note && /* @__PURE__ */ u5(
+        Button,
+        {
+          variant: "ghost",
+          size: "xs",
+          tooltip: "Edit note",
+          onPress: () => begin(id, mark, slot, "note"),
+          children: mark.note.slice(0, 200) + (mark.note.length > 200 ? "\u2026" : "")
+        }
+      )
+    ] });
+  }
+  function selectedAnnotations(id, mark, slot, edit3) {
+    return /* @__PURE__ */ u5(Stack, { gap: "xs", children: [
+      annotationButtons(id, mark, slot),
+      inlineAnnotations(id, mark, slot, edit3)
+    ] });
+  }
+  function annotations(s3, data, edit3, choose2) {
+    const mark = data.trail.marks?.[s3.id];
+    const writing = read(drafts)[s3.id];
+    const assigned = s3.project !== "No project" && !!s3.project;
+    const other = data.sessions.find(
+      (x3) => x3.project === s3.project && x3.id !== s3.id && data.trail.marks?.[x3.id]?.resume
+    );
+    const children = data.trail.links.filter((e3) => e3.parent === s3.id);
+    const parents = data.trail.links.filter((e3) => e3.child === s3.id);
+    return /* @__PURE__ */ u5(Stack, { gap: "xs", children: [
+      /* @__PURE__ */ u5(Row, { wrap: true, gap: "xs", children: [
+        (assigned || mark?.resume) && /* @__PURE__ */ u5(
+          Button,
+          {
+            size: "sm",
+            icon: "flag",
+            variant: mark?.resume ? "solid" : "outline",
+            onPress: () => edit3({ action: "resume", id: s3.id }),
+            children: mark?.resume ? "Clear return point" : "Resume here"
+          }
+        ),
+        writing?.id !== s3.id && /* @__PURE__ */ u5(Button, { size: "sm", variant: "ghost", onPress: () => begin(s3.id, mark), children: mark?.note || mark?.tags ? "Edit tags & note" : "Add tags & note" })
+      ] }),
+      mark?.resume ? /* @__PURE__ */ u5(Text, { tone: "accent", size: "xs", children: [
+        "Return point for ",
+        s3.project
+      ] }) : other ? /* @__PURE__ */ u5(Button, { size: "xs", variant: "ghost", onPress: () => choose2(other.id), children: [
+        "Return point \xB7 ",
+        sessionLabel(other).slice(0, 72)
+      ] }) : assigned && /* @__PURE__ */ u5(Text, { size: "xs", muted: true, children: [
+        "Resume here keeps this session at the top of Now for ",
+        s3.project,
+        "."
+      ] }),
+      writing?.id === s3.id ? editor(writing, edit3, mark, "details") : /* @__PURE__ */ u5(Stack, { gap: "xs", children: [
+        tagLine(mark),
+        mark?.note && /* @__PURE__ */ u5(Card, { title: "Your note", children: /* @__PURE__ */ u5(Text, { children: mark.note }) })
+      ] }),
+      parents.length > 0 && /* @__PURE__ */ u5(Text, { muted: true, size: "xs", children: "From" }),
+      parents.map((l3) => /* @__PURE__ */ u5(Button, { variant: "ghost", size: "sm", onPress: () => choose2(l3.parent), children: [
+        "\u2196 ",
+        sessionLabel(data.sessions.find((p3) => p3.id === l3.parent)).slice(0, 72)
+      ] })),
+      children.length > 0 && /* @__PURE__ */ u5(Text, { muted: true, size: "xs", children: "Continued in" }),
+      children.map((l3) => {
+        const child = data.sessions.find((x3) => x3.id === l3.child);
+        return child && /* @__PURE__ */ u5(Button, { variant: "ghost", size: "sm", onPress: () => choose2(child.id), children: [
+          "\u21B3 ",
+          sessionLabel(child).slice(0, 65),
+          " \xB7 ",
+          l3.fork ? "fork \xB7 " : "",
+          child.state
+        ] });
+      })
+    ] });
+  }
+  function tagLine(mark) {
+    return mark?.tags?.length ? /* @__PURE__ */ u5(Text, { size: "xs", tone: "accent", children: mark.tags.map((t3) => "#" + t3).join("  ") }) : null;
+  }
+  function returnPoints(data, matches, choose2, project2, edit3) {
+    const points = matches.filter((s3) => data.trail.marks?.[s3.id]?.resume).sort((a3, b3) => a3.project.localeCompare(b3.project));
+    if (!points.length && project2) {
+      const last = data.trail.visits.map((v4) => matches.find((s3) => s3.id === v4.id)).find(Boolean);
+      if (last)
+        return /* @__PURE__ */ u5(Card, { children: [
+          /* @__PURE__ */ u5(Text, { muted: true, size: "xs", children: [
+            "Last visited in ",
+            project2
+          ] }),
+          /* @__PURE__ */ u5(Text, { weight: "semibold", children: sessionLabel(last) }),
+          /* @__PURE__ */ u5(Row, { children: [
+            /* @__PURE__ */ u5(Button, { size: "sm", onPress: () => choose2(last.id), children: "Continue" }),
+            /* @__PURE__ */ u5(Text, { size: "xs", muted: true, children: "Select Resume here in Details to keep your place." })
+          ] })
+        ] });
+    }
+    if (!points.length) return null;
+    return /* @__PURE__ */ u5(Stack, { gap: "sm", children: [
+      /* @__PURE__ */ u5(Heading, { level: 3, children: "Resume by project" }),
+      points.map((s3) => {
+        const mark = data.trail.marks[s3.id];
+        const children = data.trail.links.filter((l3) => l3.parent === s3.id);
+        const latest = data.trail.visits.find((v4) => children.some((l3) => l3.child === v4.id));
+        const branch = latest && data.sessions.find((x3) => x3.id === latest.id);
+        return /* @__PURE__ */ u5(Card, { children: [
+          locationRow(s3),
+          /* @__PURE__ */ u5(Text, { weight: "semibold", children: sessionLabel(s3) }),
+          selectedAnnotations(s3.id, mark, "return", edit3),
+          /* @__PURE__ */ u5(Row, { wrap: true, gap: "xs", children: [
+            /* @__PURE__ */ u5(Button, { size: "sm", icon: "flag", onPress: () => choose2(s3.id), children: "Continue" }),
+            /* @__PURE__ */ u5(Text, { muted: true, size: "xs", children: [
+              s3.archived ? "Saved" : s3.state,
+              " \xB7 ",
+              stamp(s3.updatedAt),
+              children.length ? " \xB7 " + children.length + " linked" : ""
+            ] })
+          ] }),
+          branch && /* @__PURE__ */ u5(Button, { size: "xs", variant: "ghost", onPress: () => choose2(branch.id), children: [
+            "Last branch \xB7 ",
+            sessionLabel(branch).slice(0, 60)
+          ] })
+        ] });
+      })
+    ] });
+  }
+
   // ../src/groups.ts
   function groupRuns(sessions) {
     const groups = /* @__PURE__ */ new Map();
@@ -2610,6 +2966,7 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
             sessionLabel(focus).slice(0, 155)
           ] }),
           locationRow(focus),
+          selectedAnnotations(focus.id, trail.marks?.[focus.id], "outline", edit3),
           /* @__PURE__ */ u5(Text, { muted: true, size: "sm", children: [
             focus.agent,
             " \xB7 ",
@@ -3196,201 +3553,6 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
     return hidden ? "Tools \xB7 " + hidden + " hidden" : "Tools";
   }
 
-  // ../src/continuity.tsx
-  var drafts = atom({});
-  function writeDraft(id, entry) {
-    const next = { ...read(drafts) };
-    if (entry) next[id] = entry;
-    else delete next[id];
-    set(drafts, next);
-  }
-  var saving = atom(false);
-  function starButton(id, marked, edit3, compact = false) {
-    return /* @__PURE__ */ u5(
-      Button,
-      {
-        size: "sm",
-        variant: "ghost",
-        tone: marked ? "warning" : "neutral",
-        tooltip: marked ? "Remove star" : "Star session",
-        onPress: () => edit3({ action: "star", id }),
-        children: compact ? marked ? "\u2605" : "\u2606" : marked ? "\u2605 Unstar" : "\u2606 Star"
-      }
-    );
-  }
-  function annotations(s3, data, edit3, choose2) {
-    const mark = data.trail.marks?.[s3.id];
-    const writing = read(drafts)[s3.id];
-    const assigned = s3.project !== "No project" && !!s3.project;
-    const other = data.sessions.find(
-      (x3) => x3.project === s3.project && x3.id !== s3.id && data.trail.marks?.[x3.id]?.resume
-    );
-    const children = data.trail.links.filter((e3) => e3.parent === s3.id);
-    const parents = data.trail.links.filter((e3) => e3.child === s3.id);
-    const save = async (value) => {
-      set(saving, true);
-      try {
-        const ok = await edit3({
-          action: "annotate",
-          id: s3.id,
-          note: value.note,
-          tags: value.tags.split(",").map((t3) => t3.trim())
-        });
-        if (ok) writeDraft(s3.id);
-      } finally {
-        set(saving, false);
-      }
-    };
-    return /* @__PURE__ */ u5(Stack, { gap: "xs", children: [
-      /* @__PURE__ */ u5(Row, { wrap: true, gap: "xs", children: [
-        (assigned || mark?.resume) && /* @__PURE__ */ u5(
-          Button,
-          {
-            size: "sm",
-            icon: "flag",
-            variant: mark?.resume ? "solid" : "outline",
-            onPress: () => edit3({ action: "resume", id: s3.id }),
-            children: mark?.resume ? "Clear return point" : "Resume here"
-          }
-        ),
-        writing?.id !== s3.id && /* @__PURE__ */ u5(
-          Button,
-          {
-            size: "sm",
-            variant: "ghost",
-            onPress: () => writeDraft(s3.id, {
-              id: s3.id,
-              tags: mark?.tags?.join(", ") ?? "",
-              note: mark?.note ?? ""
-            }),
-            children: mark?.note || mark?.tags ? "Edit tags & note" : "Add tags & note"
-          }
-        )
-      ] }),
-      mark?.resume ? /* @__PURE__ */ u5(Text, { tone: "accent", size: "xs", children: [
-        "Return point for ",
-        s3.project
-      ] }) : other ? /* @__PURE__ */ u5(Button, { size: "xs", variant: "ghost", onPress: () => choose2(other.id), children: [
-        "Return point \xB7 ",
-        sessionLabel(other).slice(0, 72)
-      ] }) : assigned && /* @__PURE__ */ u5(Text, { size: "xs", muted: true, children: [
-        "Resume here keeps this session at the top of Now for ",
-        s3.project,
-        "."
-      ] }),
-      writing?.id === s3.id ? /* @__PURE__ */ u5(Stack, { gap: "sm", children: [
-        /* @__PURE__ */ u5(
-          Input,
-          {
-            label: "Tags",
-            placeholder: "review, audio, blocked",
-            value: writing.tags,
-            disabled: read(saving),
-            onChange: (tags) => writeDraft(s3.id, { ...read(drafts)[s3.id], tags })
-          }
-        ),
-        /* @__PURE__ */ u5(
-          Textarea,
-          {
-            label: "Note",
-            rows: 4,
-            maxLength: noteLimit,
-            placeholder: "Where did you stop? What should you do next?",
-            value: writing.note,
-            disabled: read(saving),
-            onChange: (note) => writeDraft(s3.id, { ...read(drafts)[s3.id], note })
-          }
-        ),
-        /* @__PURE__ */ u5(Text, { muted: true, size: "xs", children: "Separate tags with commas. Clear both fields and save to remove them. Saved only in Trails." }),
-        /* @__PURE__ */ u5(Row, { children: [
-          /* @__PURE__ */ u5(Button, { size: "sm", disabled: read(saving), onPress: () => save(writing), children: "Save" }),
-          /* @__PURE__ */ u5(
-            Button,
-            {
-              size: "sm",
-              variant: "ghost",
-              disabled: read(saving),
-              onPress: () => writeDraft(s3.id),
-              children: "Cancel"
-            }
-          )
-        ] })
-      ] }) : /* @__PURE__ */ u5(Stack, { gap: "xs", children: [
-        tagLine(mark),
-        mark?.note && /* @__PURE__ */ u5(Card, { title: "Your note", children: /* @__PURE__ */ u5(Text, { children: mark.note }) })
-      ] }),
-      parents.length > 0 && /* @__PURE__ */ u5(Text, { muted: true, size: "xs", children: "From" }),
-      parents.map((l3) => /* @__PURE__ */ u5(Button, { variant: "ghost", size: "sm", onPress: () => choose2(l3.parent), children: [
-        "\u2196 ",
-        sessionLabel(data.sessions.find((p3) => p3.id === l3.parent)).slice(0, 72)
-      ] })),
-      children.length > 0 && /* @__PURE__ */ u5(Text, { muted: true, size: "xs", children: "Continued in" }),
-      children.map((l3) => {
-        const child = data.sessions.find((x3) => x3.id === l3.child);
-        return child && /* @__PURE__ */ u5(Button, { variant: "ghost", size: "sm", onPress: () => choose2(child.id), children: [
-          "\u21B3 ",
-          sessionLabel(child).slice(0, 65),
-          " \xB7 ",
-          l3.fork ? "fork \xB7 " : "",
-          child.state
-        ] });
-      })
-    ] });
-  }
-  function tagLine(mark) {
-    return mark?.tags?.length ? /* @__PURE__ */ u5(Text, { size: "xs", tone: "accent", children: mark.tags.map((t3) => "#" + t3).join("  ") }) : null;
-  }
-  function returnPoints(data, matches, choose2, project2) {
-    const points = matches.filter((s3) => data.trail.marks?.[s3.id]?.resume).sort((a3, b3) => a3.project.localeCompare(b3.project));
-    if (!points.length && project2) {
-      const last = data.trail.visits.map((v4) => matches.find((s3) => s3.id === v4.id)).find(Boolean);
-      if (last)
-        return /* @__PURE__ */ u5(Card, { children: [
-          /* @__PURE__ */ u5(Text, { muted: true, size: "xs", children: [
-            "Last visited in ",
-            project2
-          ] }),
-          /* @__PURE__ */ u5(Text, { weight: "semibold", children: sessionLabel(last) }),
-          /* @__PURE__ */ u5(Row, { children: [
-            /* @__PURE__ */ u5(Button, { size: "sm", onPress: () => choose2(last.id), children: "Continue" }),
-            /* @__PURE__ */ u5(Text, { size: "xs", muted: true, children: "Select Resume here in Details to keep your place." })
-          ] })
-        ] });
-    }
-    if (!points.length) return null;
-    return /* @__PURE__ */ u5(Stack, { gap: "sm", children: [
-      /* @__PURE__ */ u5(Heading, { level: 3, children: "Resume by project" }),
-      points.map((s3) => {
-        const mark = data.trail.marks[s3.id];
-        const children = data.trail.links.filter((l3) => l3.parent === s3.id);
-        const latest = data.trail.visits.find((v4) => children.some((l3) => l3.child === v4.id));
-        const branch = latest && data.sessions.find((x3) => x3.id === latest.id);
-        return /* @__PURE__ */ u5(Card, { children: [
-          locationRow(s3),
-          /* @__PURE__ */ u5(Text, { weight: "semibold", children: sessionLabel(s3) }),
-          tagLine(mark),
-          mark.note && /* @__PURE__ */ u5(Text, { children: [
-            mark.note.slice(0, 200),
-            mark.note.length > 200 ? "\u2026" : ""
-          ] }),
-          /* @__PURE__ */ u5(Row, { wrap: true, gap: "xs", children: [
-            /* @__PURE__ */ u5(Button, { size: "sm", icon: "flag", onPress: () => choose2(s3.id), children: "Continue" }),
-            /* @__PURE__ */ u5(Text, { muted: true, size: "xs", children: [
-              s3.archived ? "Saved" : s3.state,
-              " \xB7 ",
-              stamp(s3.updatedAt),
-              children.length ? " \xB7 " + children.length + " linked" : ""
-            ] })
-          ] }),
-          branch && /* @__PURE__ */ u5(Button, { size: "xs", variant: "ghost", onPress: () => choose2(branch.id), children: [
-            "Last branch \xB7 ",
-            sessionLabel(branch).slice(0, 60)
-          ] })
-        ] });
-      })
-    ] });
-  }
-
   // ../src/panel.tsx
   var snapshot = atom(null);
   var error = atom("");
@@ -3813,20 +3975,21 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
     );
     void refresh(true);
   }
-  async function edit2(change) {
+  async function edit2(change, onError = fail) {
     try {
       set(error, "");
-      if (change.action === "star") includeArchiveHit(change.id);
+      if (change.action === "star" || change.action === "annotate") includeArchiveHit(change.id);
       const trail = await plugin.request("trails.edit", change);
       revision++;
       set(snapshot, { ...read(snapshot), trail });
       return true;
     } catch (e3) {
-      fail(e3);
+      onError(e3);
       return false;
     }
   }
   function navigate(tab) {
+    cancelClear();
     closeReader();
     resetSearch();
     set(notice, "");
@@ -3846,6 +4009,7 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
     }
   }
   async function choose(id) {
+    cancelClear();
     closeReader();
     set(error, "");
     includeArchiveHit(id);
@@ -3991,7 +4155,8 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
       ] })) : /* @__PURE__ */ u5(Text, { muted: true, children: s3.nativeId && s3.workspaceId ? "No matching notes." : "Requires a history entry with a provider ID and workspace." })
     ] });
   }
-  function sessionRow(s3, visitedAt) {
+  var sessionRowProps = { gap: "none", className: "session-row" };
+  function sessionRow(s3, slot, visitedAt) {
     const picking = Boolean(read(origin));
     const mark = read(snapshot)?.trail.marks?.[s3.id];
     const description = [
@@ -3999,13 +4164,14 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
       s3.agent,
       s3.archived ? "Saved" : s3.state === "history" ? "History" : "Open"
     ].filter(Boolean).join(" \xB7 ");
-    return /* @__PURE__ */ u5(Stack, { gap: "none", children: [
+    return /* @__PURE__ */ u5(Stack, { ...sessionRowProps, children: [
       /* @__PURE__ */ u5(Row, { justify: "between", gap: "xs", children: [
         /* @__PURE__ */ u5(Box, { grow: true, children: locationRow(s3) }),
+        !picking && annotationButtons(s3.id, mark, slot),
         !picking && starButton(s3.id, !!mark?.star, edit2, true)
       ] }),
-      tagLine(mark),
-      mark?.note && /* @__PURE__ */ u5(Text, { size: "xs", muted: true, truncate: true, children: mark.note.slice(0, 150) }),
+      picking ? tagLine(mark) : inlineAnnotations(s3.id, mark, slot, edit2),
+      picking && mark?.note && /* @__PURE__ */ u5(Text, { size: "xs", muted: true, truncate: true, children: mark.note.slice(0, 150) }),
       s3.searchSnippet && /* @__PURE__ */ u5(Text, { size: "xs", muted: true, children: s3.searchSnippet }),
       /* @__PURE__ */ u5(Row, { align: "center", gap: "xs", children: [
         /* @__PURE__ */ u5(Box, { grow: true, children: [
@@ -4068,7 +4234,7 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
         ] })
       ] }),
       groups.slice(0, count).map(
-        (group) => group.sessions.length === 1 ? sessionRow(group.sessions[0]) : /* @__PURE__ */ u5(Stack, { gap: "none", children: [
+        (group) => group.sessions.length === 1 ? sessionRow(group.sessions[0], title) : /* @__PURE__ */ u5(Stack, { gap: "none", children: [
           locationRow(group.sessions[0]),
           /* @__PURE__ */ u5(
             Collapsible,
@@ -4076,7 +4242,7 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
               title: group.sessions.length + " runs \xB7 " + group.label.slice(0, 95),
               description: group.sessions[0].agent + " \xB7 " + stamp(group.sessions[0].updatedAt),
               children: /* @__PURE__ */ u5(Stack, { gap: "xs", children: [
-                group.sessions.slice(0, read(limit)).map((s3) => sessionRow(s3)),
+                group.sessions.slice(0, read(limit)).map((s3) => sessionRow(s3, title)),
                 group.sessions.length > read(limit) && /* @__PURE__ */ u5(Button, { variant: "ghost", onPress: () => set(limit, read(limit) + 25), children: "More runs" })
               ] })
             }
@@ -4140,7 +4306,7 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
         /* @__PURE__ */ u5(Heading, { level: 3, children: "Session visits" }),
         data.trail.visits.map((v4) => {
           const s3 = all.find((s4) => s4.id === v4.id);
-          return s3 && sessionRow(s3, v4.at);
+          return s3 && sessionRow(s3, "visit-" + v4.at, v4.at);
         }),
         /* @__PURE__ */ u5(Heading, { level: 3, children: "Workspace activity" }),
         /* @__PURE__ */ u5(Text, { muted: true, size: "xs", children: "Workspace changes observed while Trails is loaded." }),
@@ -4208,7 +4374,7 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
           !read(searching) && !matches.length && /* @__PURE__ */ u5(Text, { muted: true, children: page2 ? "No visible matches on this page." : "No matches in loaded sessions." })
         ] }) : /* @__PURE__ */ u5(Stack, { gap: "md", children: [
           bookmarkList(data, matches),
-          returnPoints(data, matches, choose, q3 ? "" : read(project)),
+          returnPoints(data, matches, choose, q3 ? "" : read(project), edit2),
           !q3 && !read(project) && daily(data, choose),
           rows(
             "Starred",
@@ -4509,7 +4675,7 @@ button:disabled{opacity:.55;cursor:default}
   }
 
   // ../src/graph.ts
-  function createGraph(root, navigate2, edit3, report3) {
+  function createGraph(root, navigate2, edit3, report3, renderAnnotations) {
     root.classList.add("trails-graph");
     root.innerHTML = `
 <div class="graph-filters">
@@ -4522,12 +4688,12 @@ button:disabled{opacity:.55;cursor:default}
 <div id="world"></div>
 <div id="tools"><button aria-label="Zoom out" id="out">\u2212</button><button id="zoom" title="Reset to 100%"></button><button aria-label="Zoom in" id="in">+</button><button id="fit">Fit</button><button id="home">Center</button></div>
 </main>
-<footer id="info"></footer>`;
+<footer><div id="summary"></div><div id="annotations"></div><div id="info"></div></footer>`;
     const style = document.createElement("style");
     style.textContent = css;
     root.prepend(style);
     const el = (id) => root.querySelector("#" + id);
-    const view2 = el("view"), world = el("world"), info = el("info"), message = el("map-message");
+    const view2 = el("view"), world = el("world"), info = el("info"), summary2 = el("summary"), annotations2 = el("annotations"), message = el("map-message");
     const input = el("search");
     const project2 = el("project");
     const linked = el("linked");
@@ -4594,6 +4760,9 @@ button:disabled{opacity:.55;cursor:default}
         b3.setAttribute("aria-pressed", String(b3.dataset.id === id));
       const s3 = data.sessions.find((s4) => s4.id === id);
       info.replaceChildren();
+      summary2.replaceChildren();
+      annotations2.hidden = !s3;
+      renderAnnotations(annotations2, id, data);
       if (!s3) {
         text(
           "small",
@@ -4601,15 +4770,13 @@ button:disabled{opacity:.55;cursor:default}
         );
         return;
       }
-      const location = text("div", "");
+      const location = text("div", "", summary2);
       location.className = "row";
       text("span", s3.project, location).className = "project";
       text("span", refLabel(s3), location).className = "ref";
-      text("small", [s3.agent, s3.archived ? "Saved" : s3.state, stamp(s3.updatedAt)].join(" \xB7 "));
+      text("small", [s3.agent, s3.archived ? "Saved" : s3.state, stamp(s3.updatedAt)].join(" \xB7 "), summary2);
       const mark = data.trail.marks?.[id];
-      text("strong", marker(mark) + sessionLabel(s3));
-      if (mark?.tags?.length) text("small", mark.tags.map((t3) => "#" + t3).join("  "));
-      if (mark?.note) text("div", mark.note.slice(0, 220) + (mark.note.length > 220 ? "\u2026" : ""));
+      text("strong", marker(mark) + sessionLabel(s3), summary2);
       for (const saved2 of mark?.bookmarks ?? []) {
         button(
           "\u25C6 " + saved2.name,
@@ -4912,7 +5079,10 @@ button:disabled{opacity:.55;cursor:default}
     el("fit").onclick = fitAll;
     el("home").onclick = center2;
     return function update2(next, focus) {
-      if (next === data && !focus) return;
+      if (next === data && !focus) {
+        renderAnnotations(annotations2, selected2, data);
+        return;
+      }
       const previous = project2.value;
       const projects = new Set(next.sessions.map((s3) => s3.project));
       const initial = !selected2;
@@ -4939,7 +5109,16 @@ button:disabled{opacity:.55;cursor:default}
   // sidebar.ts
   var panel = document.getElementById("panel");
   var graph2 = document.getElementById("graph");
-  var update = createGraph(graph2, graphActions.navigate, graphActions.edit, graphActions.fail);
+  var update = createGraph(
+    graph2,
+    graphActions.navigate,
+    graphActions.edit,
+    graphActions.fail,
+    (root, id, data) => {
+      const content = id && selectedAnnotations(id, data.trail.marks?.[id], "map", graphActions.edit);
+      R(content, root);
+    }
+  );
   var lastScreen = "";
   function draw() {
     const screen = screenKey();

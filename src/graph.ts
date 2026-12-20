@@ -12,6 +12,7 @@ export function createGraph(
   navigate: (destination: Destination) => unknown,
   edit: (change: Change) => Promise<boolean>,
   report: (err: unknown) => void,
+  renderAnnotations: (root: HTMLElement, id: string, data: Snapshot) => void,
 ) {
   root.classList.add('trails-graph')
   // Only static controls are HTML. Workspace and chat data use textContent.
@@ -26,7 +27,7 @@ export function createGraph(
 <div id="world"></div>
 <div id="tools"><button aria-label="Zoom out" id="out">−</button><button id="zoom" title="Reset to 100%"></button><button aria-label="Zoom in" id="in">+</button><button id="fit">Fit</button><button id="home">Center</button></div>
 </main>
-<footer id="info"></footer>`
+<footer><div id="summary"></div><div id="annotations"></div><div id="info"></div></footer>`
   const style = document.createElement('style')
   style.textContent = css
   root.prepend(style)
@@ -34,6 +35,8 @@ export function createGraph(
   const view = el('view'),
     world = el('world'),
     info = el('info'),
+    summary = el('summary'),
+    annotations = el('annotations'),
     message = el('map-message')
   const input = el('search') as HTMLInputElement
   const project = el('project') as HTMLSelectElement
@@ -101,6 +104,9 @@ export function createGraph(
       b.setAttribute('aria-pressed', String(b.dataset.id === id))
     const s = data.sessions.find((s) => s.id === id)
     info.replaceChildren()
+    summary.replaceChildren()
+    annotations.hidden = !s
+    renderAnnotations(annotations, id, data)
     if (!s) {
       text(
         'small',
@@ -111,15 +117,13 @@ export function createGraph(
       return
     }
 
-    const location = text('div', '')
+    const location = text('div', '', summary)
     location.className = 'row'
     text('span', s.project, location).className = 'project'
     text('span', refLabel(s), location).className = 'ref'
-    text('small', [s.agent, s.archived ? 'Saved' : s.state, stamp(s.updatedAt)].join(' · '))
+    text('small', [s.agent, s.archived ? 'Saved' : s.state, stamp(s.updatedAt)].join(' · '), summary)
     const mark = data.trail.marks?.[id]
-    text('strong', marker(mark) + sessionLabel(s))
-    if (mark?.tags?.length) text('small', mark.tags.map((t) => '#' + t).join('  '))
-    if (mark?.note) text('div', mark.note.slice(0, 220) + (mark.note.length > 220 ? '…' : ''))
+    text('strong', marker(mark) + sessionLabel(s), summary)
     for (const saved of mark?.bookmarks ?? []) {
       button(
         '◆ ' + saved.name,
@@ -441,7 +445,10 @@ export function createGraph(
   el('home').onclick = center
 
   return function update(next: Snapshot, focus?: string) {
-    if (next === data && !focus) return
+    if (next === data && !focus) {
+      renderAnnotations(annotations, selected, data)
+      return
+    }
     const previous = project.value
     const projects = new Set(next.sessions.map((s) => s.project))
     const initial = !selected

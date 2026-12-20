@@ -39,7 +39,15 @@ import {
 import { titlePump } from './backfill'
 import { groupRuns, workingOrder, type WorkingOrder } from './groups'
 import { header, toolsLabel } from './header'
-import { annotations, returnPoints, starButton, tagLine } from './continuity'
+import {
+  annotations,
+  returnPoints,
+  starButton,
+  tagLine,
+  annotationButtons,
+  cancelClear,
+  inlineAnnotations,
+} from './continuity'
 import { edit as applyVisit } from './trails'
 import { markText } from './marks'
 import { locationRow } from './location'
@@ -504,20 +512,21 @@ export function setup(ctx: PanelContext) {
   )
   void refresh(true)
 }
-async function edit(change: Change) {
+async function edit(change: Change, onError = fail) {
   try {
     set(error, '')
-    if (change.action === 'star') includeArchiveHit(change.id)
+    if (change.action === 'star' || change.action === 'annotate') includeArchiveHit(change.id)
     const trail = await plugin.request('trails.edit', change)
     revision++
     set(snapshot, { ...read(snapshot)!, trail })
     return true
   } catch (e) {
-    fail(e)
+    onError(e)
     return false
   }
 }
 function navigate(tab: string) {
+  cancelClear()
   closeReader()
   resetSearch()
   set(notice, '')
@@ -537,6 +546,7 @@ function includeArchiveHit(id: string) {
   }
 }
 async function choose(id: string) {
+  cancelClear()
   closeReader()
   set(error, '')
   includeArchiveHit(id)
@@ -737,7 +747,8 @@ function brief(s: Session, data: Snapshot) {
     </Stack>
   )
 }
-function sessionRow(s: Session, visitedAt?: number) {
+const sessionRowProps = { gap: 'none', className: 'session-row' } as const
+function sessionRow(s: Session, slot: string, visitedAt?: number) {
   const picking = Boolean(read(origin))
   const mark = read(snapshot)?.trail.marks?.[s.id]
   const description = [
@@ -748,13 +759,14 @@ function sessionRow(s: Session, visitedAt?: number) {
     .filter(Boolean)
     .join(' · ')
   return (
-    <Stack gap="none">
+    <Stack {...sessionRowProps}>
       <Row justify="between" gap="xs">
         <Box grow>{locationRow(s)}</Box>
+        {!picking && annotationButtons(s.id, mark, slot)}
         {!picking && starButton(s.id, !!mark?.star, edit, true)}
       </Row>
-      {tagLine(mark)}
-      {mark?.note && (
+      {picking ? tagLine(mark) : inlineAnnotations(s.id, mark, slot, edit)}
+      {picking && mark?.note && (
         <Text size="xs" muted truncate>
           {mark.note.slice(0, 150)}
         </Text>
@@ -844,7 +856,7 @@ function rows(title: string, entries: Session[], working = false) {
       </Row>
       {groups.slice(0, count).map((group) =>
         group.sessions.length === 1 ? (
-          sessionRow(group.sessions[0])
+          sessionRow(group.sessions[0], title)
         ) : (
           <Stack gap="none">
             {locationRow(group.sessions[0])}
@@ -853,7 +865,7 @@ function rows(title: string, entries: Session[], working = false) {
               description={group.sessions[0].agent + ' · ' + stamp(group.sessions[0].updatedAt)}
             >
               <Stack gap="xs">
-                {group.sessions.slice(0, read(limit)).map((s) => sessionRow(s))}
+                {group.sessions.slice(0, read(limit)).map((s) => sessionRow(s, title))}
                 {group.sessions.length > read(limit) && (
                   <Button variant="ghost" onPress={() => set(limit, read(limit) + 25)}>
                     More runs
@@ -950,7 +962,7 @@ function overview(data: Snapshot) {
           <Heading level={3}>Session visits</Heading>
           {data.trail.visits.map((v) => {
             const s = all.find((s) => s.id === v.id)
-            return s && sessionRow(s, v.at)
+            return s && sessionRow(s, 'visit-' + v.at, v.at)
           })}
           <Heading level={3}>Workspace activity</Heading>
           <Text muted size="xs">
@@ -1045,7 +1057,7 @@ function overview(data: Snapshot) {
           ) : (
             <Stack gap="md">
               {bookmarkList(data, matches)}
-              {returnPoints(data, matches, choose, q ? '' : read(project))}
+              {returnPoints(data, matches, choose, q ? '' : read(project), edit)}
               {!q && !read(project) && daily(data, choose)}
               {rows(
                 'Starred',

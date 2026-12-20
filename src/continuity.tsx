@@ -1,13 +1,40 @@
-import { atom, read, set, Row, Button, Stack, Text, Textarea, Input, Card, Heading } from 'orca'
+import {
+  atom,
+  read,
+  set,
+  Row,
+  Button,
+  IconButton,
+  Stack,
+  Text,
+  Textarea,
+  Input,
+  Card,
+  Heading,
+} from 'orca'
 import type { Change, Mark, Session, Snapshot } from './protocol'
 import { noteLimit } from './marks'
 import { locationRow } from './location'
 import { stamp, sessionLabel } from './context'
 
-type Edit = (change: Change) => Promise<boolean>
-type Draft = { id: string; tags: string; note: string }
+type Edit = (change: Change, onError?: (error: unknown) => void) => Promise<boolean>
+type Draft = {
+  error?: string
+  slot?: string
+  focus?: { field: 'tags' | 'note' }
+  id: string
+  tags: string
+  note: string
+}
+type ClearRequest = { id: string; slot: string; error?: string }
+const clearing = atom<ClearRequest | null>(null)
+export function cancelClear() {
+  if (read(clearing) && !read(saving)) set(clearing, null)
+}
+
 const drafts = atom<Record<string, Draft>>({})
 function writeDraft(id: string, entry?: Draft) {
+  if (read(clearing)?.id === id) cancelClear()
   const next = { ...read(drafts) }
   if (entry) next[id] = entry
   else delete next[id]
@@ -29,6 +56,227 @@ export function starButton(id: string, marked: boolean, edit: Edit, compact = fa
   )
 }
 
+function begin(id: string, mark?: Mark, slot?: string, field?: 'tags' | 'note') {
+  const current = read(drafts)[id]
+  writeDraft(id, {
+    id,
+    slot,
+    focus: field && { field },
+    error: current?.error,
+    tags: current?.tags ?? mark?.tags?.join(', ') ?? '',
+    note: current?.note ?? mark?.note ?? '',
+  })
+}
+
+function editor(writing: Draft, edit: Edit, mark: Mark | undefined, slot: string) {
+  const target = mark?.tags?.length
+    ? mark.note
+      ? 'tags and note'
+      : 'tags'
+    : mark?.note
+      ? 'note'
+      : ''
+  const prompt = target && clearPrompt(writing, mark, slot, edit, target)
+  const { id } = writing
+  const save = async (value: Draft) => {
+    if (read(saving)) return
+    set(saving, true)
+    try {
+      const ok = await edit(
+        {
+          action: 'annotate',
+          id,
+          note: value.note,
+          tags: value.tags.split(',').map((t) => t.trim()),
+        },
+        (error) =>
+          writeDraft(id, {
+            ...read(drafts)[id],
+            error: error instanceof Error ? error.message : String(error),
+          }),
+      )
+      if (ok) writeDraft(id)
+    } finally {
+      set(saving, false)
+    }
+  }
+  const cancel = () => {
+    if (!read(saving)) writeDraft(id)
+  }
+  const field = (key: 'tags' | 'note') => ({
+    value: writing[key],
+    disabled: read(saving) || Boolean(prompt),
+    focusRequest: writing.focus?.field === key ? writing.focus : undefined,
+    onEscape: cancel,
+    onChange: (value: string) =>
+      writeDraft(id, { ...read(drafts)[id], error: undefined, [key]: value }),
+    onSubmit: () => save(read(drafts)[id]),
+  })
+  return (
+    <Stack gap="xs">
+      <Input label="Tags" placeholder="review, audio, blocked" {...field('tags')} />
+      <Textarea
+        label="Note"
+        rows={writing.slot ? 3 : 4}
+        maxLength={noteLimit}
+        placeholder="Where did you stop? What should you do next?"
+        {...field('note')}
+      />
+      {prompt || (
+        <Stack gap="xs">
+          <Text muted size="xs">
+            {writing.slot
+              ? 'Comma-separated tags · Enter to save tags · Ctrl+Enter in notes · Esc to cancel'
+              : 'Separate tags with commas. Saved only in Trails.'}
+          </Text>
+          {writing.error && (
+            <Text size="xs" tone="danger">
+              {writing.error}
+            </Text>
+          )}
+          <Row wrap gap="xs" justify="between">
+            <Row gap="xs">
+              <Button size="sm" disabled={read(saving)} onPress={() => save(writing)}>
+                Save
+              </Button>
+              <Button size="sm" variant="ghost" disabled={read(saving)} onPress={cancel}>
+                Cancel
+              </Button>
+            </Row>
+            {target && (
+              <Button
+                size="xs"
+                variant="ghost"
+                tone="danger"
+                disabled={read(saving)}
+                onPress={() => set(clearing, { id, slot })}
+              >
+                {'Clear ' + target}
+              </Button>
+            )}
+          </Row>
+        </Stack>
+      )}
+    </Stack>
+  )
+}
+
+function clearPrompt(
+  writing: Draft,
+  mark: Mark | undefined,
+  slot: string,
+  edit: Edit,
+  target: string,
+) {
+  const { id } = writing
+  const request = read(clearing)
+  if (request?.id !== id || request.slot !== slot) return null
+  const changed =
+    writing.tags !== (mark?.tags?.join(', ') ?? '') || writing.note !== (mark?.note ?? '')
+  async function confirmClear() {
+    if (read(saving) || read(clearing) !== request) return
+    set(saving, true)
+    try {
+      const ok = await edit({ action: 'annotate', id, tags: [], note: '' }, (error) =>
+        set(clearing, { id, slot, error: error instanceof Error ? error.message : String(error) }),
+      )
+      if (ok) {
+        set(clearing, null)
+        writeDraft(id)
+      }
+    } finally {
+      set(saving, false)
+    }
+  }
+  return (
+    <Stack gap="xs">
+      <Text weight="medium">Clear this session’s {target}?</Text>
+      {changed && (
+        <Text size="xs" tone="warning">
+          Unsaved edits will also be discarded.
+        </Text>
+      )}
+      {request.error && (
+        <Text size="xs" tone="danger">
+          {request.error}
+        </Text>
+      )}
+      <Row>
+        <Button size="sm" variant="ghost" disabled={read(saving)} onPress={cancelClear}>
+          Cancel
+        </Button>
+        <Button size="sm" tone="danger" disabled={read(saving)} onPress={confirmClear}>
+          {target === 'tags and note' ? 'Clear both' : 'Confirm clear'}
+        </Button>
+      </Row>
+    </Stack>
+  )
+}
+
+const actionRow = { gap: 'none', className: 'annotation-actions' } as const
+const previews = { gap: 'none', align: 'start', className: 'annotation-previews' } as const
+
+export function annotationButtons(id: string, mark: Mark | undefined, slot: string) {
+  return (
+    <Row {...actionRow}>
+      <IconButton
+        size="xs"
+        variant="ghost"
+        label="Edit tags"
+        icon="edit"
+        onPress={() => begin(id, mark, slot, 'tags')}
+      />
+      <IconButton
+        size="xs"
+        variant="ghost"
+        label="Edit note"
+        icon="file-text"
+        onPress={() => begin(id, mark, slot, 'note')}
+      />
+    </Row>
+  )
+}
+
+export function inlineAnnotations(id: string, mark: Mark | undefined, slot: string, edit: Edit) {
+  const draft = read(drafts)[id]
+  if (draft?.slot === slot) return editor(draft, edit, mark, slot)
+  if (!mark?.tags?.length && !mark?.note) return null
+  return (
+    <Stack {...previews}>
+      {!!mark.tags?.length && (
+        <Button
+          variant="ghost"
+          size="xs"
+          tone="accent"
+          tooltip="Edit tags"
+          onPress={() => begin(id, mark, slot, 'tags')}
+        >
+          {mark.tags.map((tag) => '#' + tag).join('  ')}
+        </Button>
+      )}
+      {mark.note && (
+        <Button
+          variant="ghost"
+          size="xs"
+          tooltip="Edit note"
+          onPress={() => begin(id, mark, slot, 'note')}
+        >
+          {mark.note.slice(0, 200) + (mark.note.length > 200 ? '…' : '')}
+        </Button>
+      )}
+    </Stack>
+  )
+}
+
+export function selectedAnnotations(id: string, mark: Mark | undefined, slot: string, edit: Edit) {
+  return (
+    <Stack gap="xs">
+      {annotationButtons(id, mark, slot)}
+      {inlineAnnotations(id, mark, slot, edit)}
+    </Stack>
+  )
+}
+
 export function annotations(
   s: Session,
   data: Snapshot,
@@ -43,20 +291,6 @@ export function annotations(
   )
   const children = data.trail.links.filter((e) => e.parent === s.id)
   const parents = data.trail.links.filter((e) => e.child === s.id)
-  const save = async (value: Draft) => {
-    set(saving, true)
-    try {
-      const ok = await edit({
-        action: 'annotate',
-        id: s.id,
-        note: value.note,
-        tags: value.tags.split(',').map((t) => t.trim()),
-      })
-      if (ok) writeDraft(s.id)
-    } finally {
-      set(saving, false)
-    }
-  }
   return (
     <Stack gap="xs">
       <Row wrap gap="xs">
@@ -71,17 +305,7 @@ export function annotations(
           </Button>
         )}
         {writing?.id !== s.id && (
-          <Button
-            size="sm"
-            variant="ghost"
-            onPress={() =>
-              writeDraft(s.id, {
-                id: s.id,
-                tags: mark?.tags?.join(', ') ?? '',
-                note: mark?.note ?? '',
-              })
-            }
-          >
+          <Button size="sm" variant="ghost" onPress={() => begin(s.id, mark)}>
             {mark?.note || mark?.tags ? 'Edit tags & note' : 'Add tags & note'}
           </Button>
         )}
@@ -102,41 +326,7 @@ export function annotations(
         )
       )}
       {writing?.id === s.id ? (
-        <Stack gap="sm">
-          <Input
-            label="Tags"
-            placeholder="review, audio, blocked"
-            value={writing.tags}
-            disabled={read(saving)}
-            onChange={(tags) => writeDraft(s.id, { ...read(drafts)[s.id], tags })}
-          />
-          <Textarea
-            label="Note"
-            rows={4}
-            maxLength={noteLimit}
-            placeholder="Where did you stop? What should you do next?"
-            value={writing.note}
-            disabled={read(saving)}
-            onChange={(note) => writeDraft(s.id, { ...read(drafts)[s.id], note })}
-          />
-          <Text muted size="xs">
-            Separate tags with commas. Clear both fields and save to remove them. Saved only in
-            Trails.
-          </Text>
-          <Row>
-            <Button size="sm" disabled={read(saving)} onPress={() => save(writing)}>
-              Save
-            </Button>
-            <Button
-              size="sm"
-              variant="ghost"
-              disabled={read(saving)}
-              onPress={() => writeDraft(s.id)}
-            >
-              Cancel
-            </Button>
-          </Row>
-        </Stack>
+        editor(writing, edit, mark, 'details')
       ) : (
         <Stack gap="xs">
           {tagLine(mark)}
@@ -188,6 +378,7 @@ export function returnPoints(
   matches: Session[],
   choose: (id: string) => unknown,
   project: string,
+  edit: Edit,
 ) {
   const points = matches
     .filter((s) => data.trail.marks?.[s.id]?.resume)
@@ -225,13 +416,7 @@ export function returnPoints(
           <Card>
             {locationRow(s)}
             <Text weight="semibold">{sessionLabel(s)}</Text>
-            {tagLine(mark)}
-            {mark.note && (
-              <Text>
-                {mark.note.slice(0, 200)}
-                {mark.note.length > 200 ? '…' : ''}
-              </Text>
-            )}
+            {selectedAnnotations(s.id, mark, 'return', edit)}
             <Row wrap gap="xs">
               <Button size="sm" icon="flag" onPress={() => choose(s.id)}>
                 Continue
