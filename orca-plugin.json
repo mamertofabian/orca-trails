@@ -1,0 +1,52 @@
+{
+  "manifestVersion": 2,
+  "id": "session-trails",
+  "name": "Orca Trails",
+  "version": "0.1.0",
+  "description": "Follow active work across projects, connect conversations and revisit session insights.",
+  "engines": {
+    "orca": ">=1.4.314"
+  },
+  "execution": "trusted-worker",
+  "pluginApi": 1,
+  "main": "src/worker.ts",
+  "contributes": {
+    "panels": [
+      {
+        "id": "orca-trails",
+        "title": "Orca Trails",
+        "icon": "branch",
+        "entry": "src/panel.tsx",
+        "ui": "components"
+      },
+      {
+        "id": "graph",
+        "title": "Trails Map",
+        "icon": "branch",
+        "entry": "src/graph.ts",
+        "ui": "html"
+      }
+    ]
+  },
+  "capabilities": [
+    {
+      "kind": "storage:own"
+    },
+    {
+      "kind": "workspace:read"
+    },
+    {
+      "kind": "workspace:write"
+    },
+    {
+      "kind": "agent:read"
+    },
+    {
+      "kind": "history:read"
+    },
+    {
+      "kind": "agent:launch"
+    }
+  ],
+  "license": "MIT"
+}

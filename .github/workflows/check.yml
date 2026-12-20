@@ -1,0 +1,35 @@
+name: Check Orca Trails
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  plugin:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Install the verified Orca CLI
+        working-directory: ${{ runner.temp }}
+        run: |
+          curl --fail --silent --show-error --location --proto '=https' \
+            https://github.com/stablyai/orca/releases/download/v1.4.315/orca-linux.AppImage -o orca.AppImage
+          echo '3114e9ac6093bd10c75e80da2923a9d643a047466b1013800da9a6b85541d3fc  orca.AppImage' | sha256sum --check
+          chmod +x orca.AppImage
+          ./orca.AppImage --appimage-extract > /dev/null
+          mkdir bin
+          ln -s "$PWD/squashfs-root/resources/bin/orca-ide" bin/orca
+          echo "$PWD/bin" >> "$GITHUB_PATH"
+      - name: Validate and test with isolated fixtures
+        run: |
+          orca plugin types . --json
+          npm install --prefix .orca/tools --ignore-scripts --no-bin-links --no-audit --no-fund @types/node@22.20.8 typescript@5.9.3
+          node .orca/tools/node_modules/typescript/bin/tsc -p .
+          orca plugin validate . --json
+          orca plugin test . --json
+          orca plugin check . --json > /dev/null

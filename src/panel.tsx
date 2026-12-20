@@ -1,0 +1,1213 @@
+import {
+  atom,
+  read,
+  set,
+  on,
+  plugin,
+  Stack,
+  Row,
+  Box,
+  Text,
+  Heading,
+  Badge,
+  Button,
+  Checkbox,
+  IconButton,
+  Spinner,
+  Input,
+  Select,
+  List,
+  ListItem,
+  Card,
+  Collapsible,
+  Callout,
+  Separator,
+  type PanelContext,
+} from 'orca'
+import type { Snapshot, Change, Insight, Session } from './protocol'
+import { center, sessionMap, seedMap } from './map'
+import { daily, gitPanel } from './briefing-panel'
+import { titlePump } from './backfill'
+import { groupRuns, workingOrder, type WorkingOrder } from './groups'
+import { header, toolsLabel } from './header'
+import { annotations, returnPoints, starButton, tagLine } from './continuity'
+import { edit as applyVisit } from './trails'
+import { markText } from './marks'
+import { locationRow } from './location'
+import { stamp } from './context'
+
+const snapshot = atom<Snapshot | null>(null)
+const error = atom('')
+const view = atom('Now')
+const order = atom<WorkingOrder | null>('working-order', null, { persist: 'plugin' })
+const held = atom('hold-working-order', false, { persist: 'plugin' })
+function orderWorking(data: Snapshot, reset = false) {
+  set(order, workingOrder(reset ? null : read(order), data.sessions, Date.now(), read(held)))
+}
+function orderedWorking(active: Session[]) {
+  const working = new Map(active.filter((s) => s.state === 'working').map((s) => [s.id, s]))
+  const ordered: Session[] = []
+  for (const id of read(order)?.ids ?? []) {
+    const session = working.get(id)
+    if (session) {
+      ordered.push(session)
+      working.delete(id)
+    }
+  }
+  return [...ordered, ...working.values()]
+}
+const starting = atom(false)
+const summary = atom('')
+const generating = atom(false)
+const archive = atom<{
+  sessions: Session[]
+  warnings: string[]
+  cursor?: string
+  semantic: boolean
+} | null>(null)
+const conversation = atom<{ messages: { role: string; text: string }[]; limited: boolean } | null>(
+  null,
+)
+const reading = atom(false)
+const notice = atom('')
+const noticeSession = atom('')
+let reader = 0
+async function viewConversation(id: string) {
+  const token = ++reader
+  set(reading, true)
+  set(error, '')
+  try {
+    const result = await plugin.request('trails.conversation', { id })
+    if (token === reader && id === read(selected)) set(conversation, result)
+  } catch (e) {
+    if (token === reader) fail(e)
+  } finally {
+    if (token === reader) set(reading, false)
+  }
+}
+function conversationView(s: Session) {
+  const result = read(conversation)
+  if (!s.id.startsWith('orca:')) return null
+  return (
+    <Stack gap="xs">
+      <Button
+        size="sm"
+        disabled={read(reading)}
+        onPress={() => (result ? set(conversation, null) : viewConversation(s.id))}
+      >
+        {result ? 'Close conversation' : read(reading) ? 'Reading…' : 'Read conversation'}
+      </Button>
+      {result && (
+        <Stack>
+          {result.limited && (
+            <Text muted>Showing recent dialogue only. Long messages may be shortened.</Text>
+          )}
+          {!result.messages.length && <Text>No dialogue available.</Text>}
+          <Box height={330} scroll="y" gap="sm">
+            {result.messages
+              .slice()
+              .reverse()
+              .map((m) => (
+                <Card title={m.role === 'user' ? 'You' : 'Agent'}>
+                  <Text size="sm">{m.text}</Text>
+                </Card>
+              ))}
+          </Box>
+        </Stack>
+      )}
+    </Stack>
+  )
+}
+const results = atom<string[] | null>(null)
+const searching = atom(false)
+let request = 0
+let summaryToken = 0
+function resetSearch() {
+  request++
+  set(archive, null)
+  set(searching, false)
+  set(results, null)
+}
+function linkFrom(id: string) {
+  clearSummary()
+  set(returnTo, {
+    view: read(view),
+    id: read(selected),
+    project: read(project),
+    query: read(query),
+  })
+  set(origin, id)
+  set(query, '')
+  set(project, '')
+  navigate('Find')
+}
+async function related(id: string) {
+  if (read(starting)) return
+  set(starting, true)
+  set(error, '')
+  try {
+    const { child, trail } = await plugin.request('trails.related', { id })
+    const data = read(snapshot)!
+    revision++
+    set(snapshot, {
+      ...data,
+      sessions: [child, ...data.sessions.filter((s) => s.id !== child.id)],
+      trail,
+    })
+    center(child.id, true)
+    navigate('Outline')
+  } catch (e) {
+    fail(e)
+  } finally {
+    set(starting, false)
+  }
+}
+function clearSummary() {
+  summaryToken++
+  set(generating, false)
+  set(summary, '')
+}
+async function generate(id: string) {
+  set(summary, '')
+  const token = ++summaryToken
+  set(generating, true)
+  set(error, '')
+  try {
+    let cursor: string | undefined
+    do {
+      const part: { text: string; cursor?: string } = await plugin.request(
+        'trails.summary',
+        { id, ...(cursor ? { cursor } : {}) },
+        { timeoutMs: 120000 },
+      )
+      if (token !== summaryToken || read(selected) !== id) return
+      set(summary, part.text)
+      cursor = part.cursor
+    } while (cursor)
+  } catch (e) {
+    if (token === summaryToken) {
+      set(summary, '')
+      fail(e)
+    }
+  } finally {
+    if (token === summaryToken) set(generating, false)
+  }
+}
+async function searchHistory(semantic: boolean, cursor?: string) {
+  const token = ++request
+  set(searching, true)
+  set(error, '')
+  set(results, null)
+  if (!cursor) set(archive, null)
+  try {
+    const page = await plugin.request(
+      'trails.archive',
+      { query: read(query), project: read(project), semantic, ...(cursor ? { cursor } : {}) },
+      { timeoutMs: 120000 },
+    )
+    if (token === request) {
+      set(archive, { ...page, semantic })
+      set(limit, 50)
+    }
+  } catch (e) {
+    if (token === request) fail(e)
+  } finally {
+    if (token === request) set(searching, false)
+  }
+}
+async function search() {
+  set(archive, null)
+  const token = ++request
+  set(searching, true)
+  set(error, '')
+  set(results, null)
+  try {
+    const { ids } = await plugin.request(
+      'trails.semantic',
+      { query: read(query), project: read(project) },
+      { timeoutMs: 60000 },
+    )
+    if (token === request) set(results, ids)
+  } catch (e) {
+    if (token === request) fail(e)
+  } finally {
+    if (token === request) set(searching, false)
+  }
+}
+const starredOnly = atom(false)
+const query = atom('')
+const project = atom('')
+const selected = atom('')
+type WorkspaceVisit = { id: string; name: string; branch: string; at: number }
+const spaces = atom<WorkspaceVisit[]>('workspace-visits', [], { persist: 'storage' })
+const returnTo = atom({ view: '', id: '', project: '', query: '' })
+const origin = atom('')
+const notes = atom<Insight[] | null | string>(null)
+const limit = atom(25)
+const busy = atom(false)
+const showTools = atom(false)
+const savingTool = atom(false)
+async function changeTool(agent: string, shown: boolean, projectFilter = false) {
+  set(savingTool, true)
+  set(error, '')
+  try {
+    if (projectFilter) await plugin.request('trails.project', { project: agent, hidden: !shown })
+    else await plugin.request('trails.tool', { agent, hidden: !shown })
+    revision++
+    resetSearch()
+    await refresh()
+  } catch (e) {
+    fail(e)
+  } finally {
+    set(savingTool, false)
+  }
+}
+const labels = { waiting: 'Needs you', working: 'Working', done: 'Finished', history: 'History' }
+function fail(e: unknown) {
+  set(error, e instanceof Error ? e.message : String(e))
+}
+let pump: () => Promise<void>
+const editing = atom('')
+const draft = atom('')
+const titleBusy = atom(false)
+const synced = atom('')
+async function naming(enabled: boolean) {
+  try {
+    set(error, '')
+    await plugin.request('trails.naming', { enabled })
+    await refresh()
+  } catch (e) {
+    fail(e)
+  }
+}
+async function titleAction(s: Session, action: 'manual' | 'sync' | 'generate') {
+  set(titleBusy, true)
+  set(error, '')
+  try {
+    await plugin.request(
+      'trails.title',
+      { id: s.id, action, title: action === 'manual' ? read(draft) : s.title },
+      { timeoutMs: 60000 },
+    )
+    set(editing, '')
+    set(synced, action === 'sync' ? s.id : '')
+    revision++
+    await refresh()
+  } catch (e) {
+    fail(e)
+  } finally {
+    set(titleBusy, false)
+  }
+}
+function titleControls(s: Session) {
+  return (
+    <Stack gap="xs">
+      {s.originalTitle && (
+        <Text muted size="xs">
+          Original · {s.originalTitle}
+        </Text>
+      )}
+      {read(editing) === s.id ? (
+        <Stack>
+          <Input
+            label="Session title"
+            value={read(draft)}
+            maxLength={120}
+            onChange={(v) => set(draft, v)}
+          />
+          <Row wrap>
+            <Button
+              size="sm"
+              disabled={read(titleBusy) || !read(draft).trim()}
+              onPress={() => titleAction(s, 'manual')}
+            >
+              Save title
+            </Button>
+            <Button size="sm" variant="ghost" onPress={() => set(editing, '')}>
+              Cancel
+            </Button>
+          </Row>
+          <Text muted size="xs">
+            Saved in Trails and protected from automatic changes.
+          </Text>
+        </Stack>
+      ) : (
+        <Row wrap gap="xs">
+          <Button
+            size="sm"
+            disabled={read(titleBusy)}
+            onPress={() => {
+              set(draft, s.title.slice(0, 120))
+              set(editing, s.id)
+            }}
+          >
+            Rename
+          </Button>
+          {s.titleSource !== 'manual' && (
+            <Button size="sm" disabled={read(titleBusy)} onPress={() => titleAction(s, 'generate')}>
+              Generate title
+            </Button>
+          )}
+          {s.canRename && !s.archived && s.titleSource && (
+            <Button
+              size="sm"
+              disabled={read(titleBusy)}
+              tooltip="Apply the displayed title to the native chat in Orca and its history"
+              onPress={() => titleAction(s, 'sync')}
+            >
+              Sync to Orca
+            </Button>
+          )}
+        </Row>
+      )}
+      {read(synced) === s.id && <Text tone="success">Orca chat renamed.</Text>}
+      {s.titleSource === 'manual' && (
+        <Text muted size="xs">
+          Manual title · protected
+        </Text>
+      )}
+    </Stack>
+  )
+}
+let revision = 0
+async function graph(id = '') {
+  set(error, '')
+  try {
+    await plugin.request('trails.navigate', { target: 'graph', id })
+  } catch (e) {
+    fail(e)
+  }
+}
+// Keep a single in-flight request and one trailing refresh per panel lifetime.
+let refresh: (preferCache?: boolean) => Promise<void>
+function refreshQueue(signal: AbortSignal) {
+  let queued = false
+  let preferCache = true
+  let inFlight: Promise<void> | undefined
+  async function drain() {
+    set(busy, true)
+    try {
+      do {
+        queued = false
+        const useCache = preferCache
+        preferCache = true
+        const stale = await loadSnapshot(signal, useCache)
+        if (stale) {
+          queued = true
+          preferCache = false
+        }
+      } while (queued && !signal.aborted)
+    } finally {
+      inFlight = undefined
+      if (!signal.aborted) set(busy, false)
+    }
+  }
+  return (cached = false) => {
+    if (!cached) preferCache = false
+    if (signal.aborted) return Promise.resolve()
+    if (inFlight) queued = true
+    else inFlight = drain()
+    return inFlight
+  }
+}
+async function loadSnapshot(signal: AbortSignal, preferCache: boolean) {
+  const before = revision
+  try {
+    const next = await plugin.request('trails.list', { preferCache }, { signal })
+    if (signal.aborted) return
+    if (before === revision) {
+      const id = read(selected)
+      if (id) {
+        const old = read(snapshot)?.sessions.find((s) => s.id === id)
+        const current = next.sessions.find((s) => s.id === id)
+        if (
+          old?.updatedAt !== current?.updatedAt ||
+          old?.last !== current?.last ||
+          old?.title !== current?.title
+        )
+          clearSummary()
+      }
+      if (read(project) && !next.sessions.some((s) => s.project === read(project))) set(project, '')
+      // Only live data can start a new five-minute window.
+      if (!next.revalidate) orderWorking(next)
+      set(snapshot, next)
+      if (!next.revalidate) void pump()
+      const dest = next.destination
+      if (dest) {
+        set(origin, '')
+        set(error, '')
+        if (dest.id) center(dest.id, true)
+        const tabs = {
+          now: 'Now',
+          tools: 'Now',
+          find: 'Find',
+          visits: 'Visits',
+          details: 'Now',
+          outline: 'Outline',
+          link: 'Outline',
+          graph: 'Outline',
+        }
+        navigate(tabs[dest.target])
+        set(showTools, dest.target === 'tools')
+        if (dest.target === 'details') await choose(dest.id)
+        if (dest.target === 'link') linkFrom(dest.id)
+      }
+      return next.revalidate
+    } else return true
+  } catch (e) {
+    if (!signal.aborted) fail(e)
+  }
+}
+export function setup(ctx: PanelContext) {
+  refresh = refreshQueue(ctx.signal)
+  pump = titlePump(
+    plugin,
+    () => read(snapshot),
+    (data) => set(snapshot, data),
+    fail,
+    ctx.signal,
+  )
+  ctx.subscriptions.push(
+    plugin.on('trails.observed', ({ id, at }) => {
+      const data = read(snapshot)
+      if (data && data.sessions.some((s) => s.id === id) && at > (data.trail.visits[0]?.at ?? 0)) {
+        const trail = applyVisit(data.trail, 'visit', id, '', at)
+        revision++
+        set(snapshot, { ...data, trail })
+      }
+    }),
+    plugin.on('trails.destination', ({ panel }) => {
+      if (panel === 'orca-trails') void refresh(true)
+    }),
+    on('workspace.changed', ({ context }) => {
+      if (!context) return
+      const { workspaceId, displayName: name, branch } = context
+      const id = workspaceId || JSON.stringify([name, branch])
+      const previous = read(spaces)
+      if (previous[0]?.id !== id)
+        set(spaces, [{ id, name, branch, at: Date.now() }, ...previous.slice(0, 99)])
+    }),
+    on('agent.status.changed', () => {
+      if (read(ctx.visible)) void refresh()
+    }),
+  )
+  void refresh(true)
+}
+async function edit(change: Change) {
+  try {
+    set(error, '')
+    if (change.action === 'star') includeArchiveHit(change.id)
+    const trail = await plugin.request('trails.edit', change)
+    revision++
+    set(snapshot, { ...read(snapshot)!, trail })
+    return true
+  } catch (e) {
+    fail(e)
+    return false
+  }
+}
+function navigate(tab: string) {
+  resetSearch()
+  set(notice, '')
+  set(conversation, null)
+  if (tab === 'Outline' && read(snapshot)) seedMap(read(snapshot)!)
+  set(starredOnly, false)
+  set(view, tab)
+  set(selected, '')
+  set(limit, 25)
+}
+function includeArchiveHit(id: string) {
+  const hit = read(archive)?.sessions.find((s) => s.id === id)
+  const data = read(snapshot)
+  if (hit && data && !data.sessions.some((s) => s.id === id)) {
+    const { searchSnippet, ...session } = hit
+    set(snapshot, { ...data, sessions: [session, ...data.sessions] })
+  }
+}
+async function choose(id: string) {
+  set(error, '')
+  includeArchiveHit(id)
+  const data = read(snapshot)
+  reader++
+  set(conversation, null)
+  set(reading, false)
+  set(notice, '')
+  const parent = read(origin)
+  if (parent) {
+    if (
+      await edit({
+        action: 'merge',
+        id,
+        parent,
+      })
+    ) {
+      set(origin, '')
+      center(id, true)
+      navigate('Outline')
+    }
+    return
+  }
+  clearSummary()
+  set(editing, '')
+  set(synced, '')
+  set(selected, id)
+  set(notes, null)
+  await edit({ id, action: 'visit' })
+  if (read(selected) === id) await loadBrief(id)
+}
+let lookup = 0
+async function loadBrief(id: string) {
+  const token = ++lookup
+  set(notes, null)
+  try {
+    const result = await plugin.request('trails.brief', { id })
+    if (read(selected) === id && token === lookup) set(notes, result.insights)
+  } catch (e) {
+    if (read(selected) === id && token === lookup)
+      set(notes, e instanceof Error ? e.message : String(e))
+  }
+}
+async function open(id: string, resume = false) {
+  set(notice, '')
+  set(error, '')
+  try {
+    const result = await plugin.request('trails.open', { id, resume })
+    if (!result.opened) set(error, 'Orca could not focus the requested workspace or terminal.')
+    else if (result.message) {
+      set(noticeSession, id)
+      set(notice, result.message)
+    } else {
+      // A workspace switch alone does not establish that the chat was read.
+      if (result.exact === false && read(snapshot)?.sessions.some((s) => s.id === id && s.paneKey))
+        return
+      includeArchiveHit(id)
+      await edit({ id, action: 'visit' })
+    }
+  } catch (e) {
+    fail(e)
+  }
+}
+function brief(s: Session, data: Snapshot) {
+  const pinned = data.trail.pins.includes(s.id)
+  const parents = data.trail.links.filter((l) => l.child === s.id)
+  const insights = read(notes)
+  return (
+    <Stack gap="md">
+      <Row justify="between">
+        <Button size="sm" variant="ghost" onPress={() => set(selected, '')}>
+          ← Back
+        </Button>
+        {starButton(s.id, !!data.trail.marks?.[s.id]?.star, edit)}
+        <Button size="sm" onPress={() => edit({ action: 'pin', id: s.id })}>
+          {pinned ? 'Unpin' : 'Pin'}
+        </Button>
+      </Row>
+      {locationRow(s)}
+      {s.branch && s.workspaceId && s.workspace !== s.branch && (
+        <Text muted>Workspace · {s.workspace}</Text>
+      )}
+      <Heading>{s.title}</Heading>
+      {annotations(s, data, edit, choose)}
+
+      {conversationView(s)}
+      {titleControls(s)}
+      <Row wrap>
+        <Badge>{s.agent}</Badge>
+        <Text muted>{s.archived ? 'Saved reference' : labels[s.state]}</Text>
+        <Text muted>{stamp(s.updatedAt)}</Text>
+      </Row>
+      {stamp(s.updatedAt) !== stamp(s.updatedAt, Date.now(), true) && (
+        <Text muted size="xs">
+          {stamp(s.updatedAt, Date.now(), true)}
+        </Text>
+      )}
+      {s.workspaceId && (
+        <Row wrap>
+          <Button size="sm" onPress={() => open(s.id)}>
+            Open workspace
+          </Button>
+          {!s.archived && ['codex', 'claude'].includes(s.agent) && (
+            <Button
+              icon="add"
+              size="sm"
+              disabled={read(starting)}
+              tooltip="Blank conversation in this workspace, linked to this session"
+              onPress={() => related(s.id)}
+            >
+              {read(starting) ? 'Opening…' : 'New related chat'}
+            </Button>
+          )}
+          {!s.archived &&
+            s.state === 'history' &&
+            s.nativeId &&
+            ['claude', 'codex'].includes(s.agent) && (
+              <Button size="sm" onPress={() => open(s.id, true)}>
+                Resume in terminal
+              </Button>
+            )}
+        </Row>
+      )}
+      {gitPanel(s)}
+      <Stack gap="xs">
+        <Button
+          icon="lightbulb"
+          size="sm"
+          disabled={read(generating)}
+          onPress={() => generate(s.id)}
+        >
+          {read(generating)
+            ? 'Summarizing locally…'
+            : read(summary)
+              ? 'Regenerate summary'
+              : 'Summarize locally'}
+        </Button>
+        {read(generating) && (
+          <Button size="sm" variant="ghost" onPress={clearSummary}>
+            Stop review
+          </Button>
+        )}
+        {read(summary) && (
+          <Card title={read(generating) ? 'Review progress' : 'Local AI summary'}>
+            <Text>{read(summary)}</Text>
+          </Card>
+        )}
+        <Text muted size="xs">
+          Uses available dialogue, replies and matching Insights. Coverage appears with the summary.
+        </Text>
+      </Stack>
+      {s.last && (
+        <Card title="Last reply">
+          <Text>{s.last}</Text>
+        </Card>
+      )}
+      <Separator />
+      <Heading level={3}>Connections</Heading>
+      {parents.map((edge) => (
+        <Stack gap="xs">
+          <Text muted size="xs">
+            Parent · {data.sessions.find((p) => p.id === edge.parent)?.title.slice(0, 70)}
+          </Text>
+          <Button
+            size="sm"
+            variant="ghost"
+            onPress={() => edit({ action: 'unlink', id: s.id, parent: edge.parent })}
+          >
+            {edge.fork ? 'Hide fork' : 'Detach'}
+          </Button>
+        </Stack>
+      ))}
+      <Button icon="branch" size="sm" onPress={() => linkFrom(s.id)}>
+        Link continuation
+      </Button>
+      <Button icon="branch" onPress={() => graph(s.id)}>
+        Explore on map
+      </Button>
+      <Heading level={3}>Claude Insights</Heading>
+      {typeof insights === 'string' ? (
+        <Callout tone="warning" title="Insights unavailable">
+          {insights}
+        </Callout>
+      ) : !insights ? (
+        <Text muted>Looking up notes…</Text>
+      ) : insights.length ? (
+        insights.map((n) => (
+          <Collapsible title={n.title} description={stamp(n.date)}>
+            <Text weight="medium">{n.prompt}</Text>
+            <Text>{n.summary}</Text>
+            <Text muted>{n.tags.join(' · ')}</Text>
+          </Collapsible>
+        ))
+      ) : (
+        <Text muted>
+          {s.nativeId && s.workspaceId
+            ? 'No matching notes.'
+            : 'Requires a history entry with a provider ID and workspace.'}
+        </Text>
+      )}
+    </Stack>
+  )
+}
+function sessionRow(s: Session, visitedAt?: number) {
+  const picking = Boolean(read(origin))
+  const mark = read(snapshot)?.trail.marks?.[s.id]
+  const description = [
+    stamp(visitedAt ?? s.updatedAt),
+    s.agent,
+    s.archived ? 'Saved' : s.state === 'history' ? 'History' : 'Open',
+  ]
+    .filter(Boolean)
+    .join(' · ')
+  return (
+    <Stack gap="none">
+      <Row justify="between" gap="xs">
+        <Box grow>{locationRow(s)}</Box>
+        {!picking && starButton(s.id, !!mark?.star, edit, true)}
+      </Row>
+      {tagLine(mark)}
+      {mark?.note && (
+        <Text size="xs" muted truncate>
+          {mark.note.slice(0, 150)}
+        </Text>
+      )}
+      {s.searchSnippet && (
+        <Text size="xs" muted>
+          {s.searchSnippet}
+        </Text>
+      )}
+      <Row align="center" gap="xs">
+        <Box grow>
+          <List>
+            <ListItem
+              icon={
+                picking
+                  ? 'link'
+                  : s.state === 'waiting'
+                    ? 'bell'
+                    : s.state === 'working'
+                      ? 'activity'
+                      : s.state === 'done'
+                        ? 'check'
+                        : 'file-text'
+              }
+              title={s.title.slice(0, 125)}
+              description={description}
+              onPress={() => (picking || !s.workspaceId ? choose(s.id) : open(s.id))}
+            />
+          </List>
+          {!picking && !s.workspaceId && (
+            <Text size="xs" muted>
+              Workspace unavailable
+            </Text>
+          )}
+        </Box>
+        {!picking && (
+          <Box shrink={false} direction="row" align="center" gap="none">
+            {s.workspaceId && (
+              <IconButton
+                size="sm"
+                variant="ghost"
+                label="Open workspace"
+                icon="folder"
+                onPress={() => open(s.id)}
+              />
+            )}
+            <Button
+              size="sm"
+              variant="ghost"
+              tooltip={'Session details · ' + s.title.slice(0, 125)}
+              onPress={() => choose(s.id)}
+            >
+              Details
+            </Button>
+          </Box>
+        )}
+      </Row>
+    </Stack>
+  )
+}
+function rows(title: string, entries: Session[], working = false) {
+  if (!entries.length) return null
+  const groups =
+    title === 'Starred'
+      ? entries.map((s) => ({ label: s.title, sessions: [s] }))
+      : groupRuns(entries)
+  const count = title === 'Finished' && read(limit) === 25 ? 5 : read(limit)
+  return (
+    <Stack gap="xs">
+      <Row justify="between">
+        <Text weight="semibold" tone={title === 'Needs you' ? 'warning' : 'accent'}>
+          {title}
+        </Text>
+        <Row gap="sm">
+          {working && (
+            <Checkbox
+              label="Hold order"
+              checked={read(held)}
+              onChange={(value) => {
+                set(held, value)
+                if (!value && read(snapshot)) orderWorking(read(snapshot)!, true)
+              }}
+            />
+          )}
+          <Badge>{entries.length}</Badge>
+        </Row>
+      </Row>
+      {groups.slice(0, count).map((group) =>
+        group.sessions.length === 1 ? (
+          sessionRow(group.sessions[0])
+        ) : (
+          <Stack gap="none">
+            {locationRow(group.sessions[0])}
+            <Collapsible
+              title={group.sessions.length + ' runs · ' + group.label.slice(0, 95)}
+              description={group.sessions[0].agent + ' · ' + stamp(group.sessions[0].updatedAt)}
+            >
+              <Stack gap="xs">
+                {group.sessions.slice(0, read(limit)).map((s) => sessionRow(s))}
+                {group.sessions.length > read(limit) && (
+                  <Button variant="ghost" onPress={() => set(limit, read(limit) + 25)}>
+                    More runs
+                  </Button>
+                )}
+              </Stack>
+            </Collapsible>
+          </Stack>
+        ),
+      )}
+      {groups.length > count && (
+        <Button variant="ghost" onPress={() => set(limit, read(limit) + 25)}>
+          Show more
+        </Button>
+      )}
+    </Stack>
+  )
+}
+function overview(data: Snapshot) {
+  const tab = read(view)
+  const all = data.sessions
+  const link = read(origin)
+  const projects = [...new Set(all.map((s) => s.project))].sort()
+  const q = read(query).toLowerCase().trim()
+  const page = read(archive)
+  const ranked = read(results)
+  const found = page
+    ? page.sessions.filter((s) => s.id !== link)
+    : tab === 'Find' && ranked
+      ? ranked.map((id) => all.find((s) => s.id === id)!).filter((s) => s && s.id !== link)
+      : all.filter(
+          (s) =>
+            s.id !== link &&
+            (!read(project) || s.project === read(project)) &&
+            [
+              s.title,
+              s.originalTitle,
+              s.project,
+              s.workspace,
+              s.branch,
+              s.agent,
+              s.last,
+              markText(data.trail.marks?.[s.id]),
+            ]
+              .join(' ')
+              .toLowerCase()
+              .includes(q),
+        )
+  const matches = read(starredOnly) ? found.filter((s) => data.trail.marks?.[s.id]?.star) : found
+  const active = matches.filter((s) => s.state !== 'history')
+  return (
+    <Stack gap="md">
+      {link ? (
+        <Callout title="Choose a continuation">
+          <Text>{all.find((s) => s.id === link)?.title}</Text>
+          <Text muted>Choosing a session adds this parent and keeps its existing connections.</Text>
+          <Button
+            size="sm"
+            onPress={() => {
+              const prev = read(returnTo)
+              set(origin, '')
+              navigate(prev.view)
+              set(query, prev.query)
+              set(project, prev.project)
+              set(selected, prev.id)
+              if (prev.id) {
+                clearSummary()
+                return loadBrief(prev.id)
+              }
+            }}
+          >
+            Cancel
+          </Button>
+        </Callout>
+      ) : null}
+      {tab === 'Outline' ? (
+        sessionMap(data, choose, edit, linkFrom)
+      ) : tab === 'Visits' ? (
+        <Stack>
+          <Text muted>
+            {data.trail.visits.length
+              ? 'Sessions opened here and observed pane changes, newest first.'
+              : 'Open a session in Trails to start your visit history.'}
+          </Text>
+          <Heading level={3}>Session visits</Heading>
+          {data.trail.visits.map((v) => {
+            const s = all.find((s) => s.id === v.id)
+            return s && sessionRow(s, v.at)
+          })}
+          <Heading level={3}>Workspace activity</Heading>
+          <Text muted size="xs">
+            Workspace changes observed while Trails is loaded.
+          </Text>
+          <List label="Workspace activity">
+            {read(spaces).map((w) => (
+              <ListItem title={w.name} icon="folder" description={stamp(w.at) + ' · ' + w.branch} />
+            ))}
+          </List>
+        </Stack>
+      ) : (
+        <Stack gap="md">
+          <Input
+            type="search"
+            label="Search"
+            labelHidden
+            placeholder="Filter titles, branches, #tags, notes…"
+            value={read(query)}
+            onChange={(v) => {
+              resetSearch()
+              set(query, v)
+              set(limit, 25)
+            }}
+          />
+          <Select
+            label="Project"
+            labelHidden
+            value={read(project) || '*'}
+            options={[
+              { value: '*', label: 'All projects' },
+              ...projects.map((p) => ({ value: p, label: p })),
+            ]}
+            onChange={(v) => {
+              resetSearch()
+              set(project, v === '*' ? '' : v)
+            }}
+          />
+          {tab === 'Find' ? (
+            <Stack>
+              <Checkbox
+                label="Starred only"
+                checked={read(starredOnly)}
+                onChange={(v) => set(starredOnly, v)}
+              />
+              <Row wrap>
+                <Button icon="search" disabled={read(searching) || !q} onPress={search}>
+                  {read(searching) ? 'Searching locally…' : 'Search by meaning'}
+                </Button>
+                <Button disabled={read(searching) || !q} onPress={() => searchHistory(false)}>
+                  Full history
+                </Button>
+                <Button disabled={read(searching) || !q} onPress={() => searchHistory(true)}>
+                  Vector search
+                </Button>
+                {(ranked || page) && (
+                  <Button variant="ghost" onPress={resetSearch}>
+                    Exact filter
+                  </Button>
+                )}
+              </Row>
+              {page?.warnings.map((w) => (
+                <Text size="xs" muted>
+                  {w}
+                </Text>
+              ))}
+              {page?.cursor && (
+                <Button
+                  disabled={read(searching)}
+                  onPress={() => searchHistory(page.semantic, page.cursor)}
+                >
+                  Next page
+                </Button>
+              )}
+              {!read(searching) &&
+                rows(
+                  page
+                    ? page.semantic
+                      ? 'Vector matches'
+                      : 'Archive matches'
+                    : ranked
+                      ? 'Semantic matches'
+                      : 'Sessions',
+                  matches,
+                )}
+              {!read(searching) && !matches.length && (
+                <Text muted>
+                  {page ? 'No visible matches on this page.' : 'No matches in loaded sessions.'}
+                </Text>
+              )}
+            </Stack>
+          ) : (
+            <Stack gap="md">
+              {returnPoints(data, matches, choose, q ? '' : read(project))}
+              {!q && !read(project) && daily(data, choose)}
+              {rows(
+                'Starred',
+                matches.filter(
+                  (s) => data.trail.marks?.[s.id]?.star && !data.trail.marks?.[s.id]?.resume,
+                ),
+              )}
+              {rows(
+                'Pinned',
+                matches.filter((s) => data.trail.pins.includes(s.id)),
+              )}
+              {(['waiting', 'working', 'done'] as const).map((state) =>
+                rows(
+                  labels[state],
+                  state === 'working'
+                    ? orderedWorking(active)
+                    : active.filter((s) => s.state === state),
+                  state === 'working',
+                ),
+              )}
+              {!active.length && (
+                <Text muted>No open sessions match. Use Find for recent history.</Text>
+              )}
+            </Stack>
+          )}
+        </Stack>
+      )}
+      {data.warnings.map((w) => (
+        <Text size="xs" muted>
+          {w}
+        </Text>
+      ))}
+    </Stack>
+  )
+}
+export default function Panel() {
+  const data = read(snapshot)
+  const current = data?.sessions.find((s) => s.id === read(selected))
+  return (
+    <Stack gap="md">
+      <Row gap="none">
+        <Box width={header.titleWidth} justify="center">
+          <Heading>{header.title}</Heading>
+        </Box>
+        <Box width={header.toolsWidth} align="center" justify="center">
+          <Button
+            disabled={!data || !!current || !!read(origin)}
+            size="sm"
+            variant="ghost"
+            onPress={() => set(showTools, !read(showTools))}
+          >
+            {toolsLabel(data)}
+          </Button>
+        </Box>
+        <Box
+          width={header.size}
+          height={header.size}
+          shrink={false}
+          align="center"
+          justify="center"
+        >
+          {read(busy) ? (
+            <Spinner label="Refreshing sessions" labelHidden />
+          ) : (
+            <IconButton
+              variant="ghost"
+              icon="refresh"
+              size="sm"
+              label="Refresh"
+              onPress={async () => {
+                set(error, '')
+                clearSummary()
+                await refresh()
+                if (read(selected)) await loadBrief(read(selected))
+              }}
+            />
+          )}
+        </Box>
+      </Row>
+      {!current && !read(origin) && (
+        <Row gap="none">
+          {header.tabs.map(({ label, width }) => (
+            <Box width={width} height={header.size} align="center" justify="center">
+              <Button
+                size="sm"
+                variant={label === read(view) ? 'solid' : 'ghost'}
+                onPress={() => (label === 'Map' ? graph() : navigate(label))}
+              >
+                {label}
+              </Button>
+            </Box>
+          ))}
+        </Row>
+      )}
+      {read(error) && <Callout tone="danger">{read(error)}</Callout>}
+      {read(notice) && (
+        <Callout tone="warning">
+          <Text>{read(notice)}</Text>
+          <Row wrap>
+            {!current && read(noticeSession).startsWith('orca:') && (
+              <Button
+                size="sm"
+                onPress={async () => {
+                  const id = read(noticeSession)
+                  await choose(id)
+                  await viewConversation(id)
+                }}
+              >
+                Read conversation
+              </Button>
+            )}
+            <Button size="sm" variant="ghost" onPress={() => set(notice, '')}>
+              Dismiss
+            </Button>
+          </Row>
+        </Callout>
+      )}
+      {data?.naming?.issue && !read(showTools) && (
+        <Callout tone="warning" title="Local title generation">
+          {data.naming.issue} Open Tools to retry.
+        </Callout>
+      )}
+      {data && !current && !read(origin) && read(showTools) && (
+        <Card
+          title="Visible tools"
+          description="Uncheck a tool to hide its sessions throughout Trails. Saved links and visits are preserved."
+        >
+          <Row wrap>
+            {data.tools?.map((agent) => (
+              <Checkbox
+                label={agent}
+                checked={!data.hiddenTools?.includes(agent)}
+                disabled={read(savingTool)}
+                onChange={(shown) => changeTool(agent, shown)}
+              />
+            ))}
+          </Row>
+          {data.projects && (
+            <Collapsible
+              title="Visible projects"
+              description={(data.hiddenProjects?.length ?? 0) + ' hidden'}
+            >
+              <Stack gap="xs">
+                {data.projects.map((p) => (
+                  <Checkbox
+                    label={p}
+                    checked={!data.hiddenProjects?.includes(p)}
+                    disabled={read(savingTool)}
+                    onChange={(shown) => changeTool(p, shown, true)}
+                  />
+                ))}
+              </Stack>
+            </Collapsible>
+          )}
+          {data.naming && (
+            <Stack gap="xs">
+              <Checkbox
+                label="Automatic local titles"
+                checked={data.naming.enabled}
+                onChange={(enabled) => naming(enabled)}
+              />
+              <Text muted size="xs">
+                Names new replies and backfills visible history with the local model. Original
+                titles stay searchable. Orca chat names only change when you sync.
+              </Text>
+              <Text muted size="xs">
+                {data.naming.remaining} remaining · {data.naming.enabled ? 'Enabled' : 'Paused'}
+              </Text>
+              {data.naming.issue && <Callout tone="warning">{data.naming.issue}</Callout>}
+              {(!data.naming.enabled || data.naming.issue) && (
+                <Button size="sm" onPress={() => naming(true)}>
+                  Resume backfill
+                </Button>
+              )}
+            </Stack>
+          )}
+          <Button size="sm" variant="ghost" onPress={() => set(showTools, false)}>
+            Done
+          </Button>
+        </Card>
+      )}
+      {data && (current ? brief(current, data) : overview(data))}
+    </Stack>
+  )
+}
