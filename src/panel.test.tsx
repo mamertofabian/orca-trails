@@ -860,7 +860,7 @@ test('Find pages through archive matches and opens a session beyond recent histo
   await view.unmount()
 })
 
-test('native chat navigation stays quiet without marking the conversation read', async () => {
+test('native chat navigation shows the workspace-only notice without marking the conversation read', async () => {
   const trail = { links: [], pins: [], visits: [] }
   const s = {
     id: 'orca:chat',
@@ -880,7 +880,11 @@ test('native chat navigation stays quiet without marking the conversation read',
         'trails.list': () => ({ sessions: [s], warnings: [], trail }),
         'trails.brief': () => ({ insights: [] }),
         'trails.edit': () => trail,
-        'trails.open': () => ({ opened: true, exact: false }),
+        'trails.open': () => ({
+          opened: true,
+          exact: false,
+          message: 'Opened the workspace only. Select the chat there.',
+        }),
         'trails.conversation': () => ({
           messages: [{ role: 'user', text: 'Check the music' }],
           limited: false,
@@ -890,7 +894,7 @@ test('native chat navigation stays quiet without marking the conversation read',
   })
   await view.press({ label: s.title })
   assert.ok(!view.find({ text: 'Check the music' }))
-  assert.ok(!view.find({ type: 'Callout' }))
+  assert.ok(view.find({ text: 'Opened the workspace only. Select the chat there.' }))
   assert.equal(
     view.host
       .callsOf('plugin.request')

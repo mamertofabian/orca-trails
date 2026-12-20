@@ -72,7 +72,7 @@ test('conversation reader excludes tools/system and refuses identity mismatches'
   )
 })
 
-test('native chats get an explicit workspace-only result, never a terminal switch', async () => {
+test('native chats open the workspace with a notice and never switch a terminal', async () => {
   const host = mockHost({ results: { 'workspace.open': { opened: true } } })
   const worker = await mountWorker(
     {
@@ -93,7 +93,8 @@ test('native chats get an explicit workspace-only result, never a terminal switc
   const result = (await worker.request('probe')) as Awaited<ReturnType<typeof focusSession>>
   assert.equal(result.opened, true)
   assert.equal(result.exact, false)
-  assert.equal(result.message, undefined)
+  assert.match(result.message ?? '', /workspace/i)
+  assert.match(result.message ?? '', /chat/i)
   assert.deepEqual(host.callsOf('workspace.open'), [{ workspaceId: 'w' }])
   await worker.deactivate()
 })

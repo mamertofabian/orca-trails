@@ -82,6 +82,15 @@ export async function focusSession(
       exact: false,
       message: 'Terminal unavailable. Opened the workspace only.',
     }
+  // Orca exposes no plugin call that selects a native chat tab.
+  if (live && chat)
+    return {
+      opened: result.opened,
+      exact: false,
+      message:
+        'Opened the workspace only. Orca cannot select a chat tab from a plugin. ' +
+        'Choose the chat in the workspace.',
+    }
   return { opened: result.opened, exact: false }
 }
 
