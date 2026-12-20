@@ -58,7 +58,7 @@ export type Insight = {
 }
 export type Destination = {
   itemId?: string
-  target: 'graph' | 'details' | 'now' | 'find' | 'visits' | 'tools' | 'outline' | 'link'
+  target: 'details' | 'link'
   id: string
 }
 export type Snapshot = {
@@ -68,7 +68,6 @@ export type Snapshot = {
   naming?: Naming
   tools?: string[]
   hiddenTools?: string[]
-  destination?: Destination
   sessions: Session[]
   warnings: string[]
   trail: Trail
@@ -97,7 +96,6 @@ export type Change = {
 declare module 'orca' {
   interface PluginPanelEvents {
     'trails.observed': { id: string; at: number }
-    'trails.destination': { panel: string }
   }
   interface PluginRequests {
     'trails.responses': {
@@ -126,7 +124,6 @@ declare module 'orca' {
     'trails.naming': { input: { enabled: boolean }; output: Naming }
     'trails.batch': { output: { naming: Naming; session?: Session } }
     'trails.tool': { input: { agent: string; hidden: boolean }; output: { saved: boolean } }
-    'trails.navigate': { input: Destination; output: { opened: boolean } }
     'trails.summary': {
       input: { id: string; cursor?: string }
       output: { text: string; cursor?: string }

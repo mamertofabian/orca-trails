@@ -120,34 +120,6 @@ test('a new related chat stays connected after it disappears from discovery', as
   await worker.deactivate()
 })
 
-test('graph navigation delivers the selected session once and rejects unknown IDs', async () => {
-  const opened: string[] = []
-  const worker = await mountWorker(
-    {
-      default: (orca) =>
-        register(
-          orca,
-          async () => ({ sessions, warnings: [] }),
-          undefined,
-          async (panel) => {
-            opened.push(panel)
-          },
-        ),
-    },
-    { host: mockHost() },
-  )
-  await worker.request('trails.list')
-  await assert.rejects(worker.request('trails.navigate', { target: 'details', id: 'missing' }))
-  await worker.request('trails.navigate', { target: 'details', id: 'a' })
-  assert.deepEqual(opened, ['orca-trails'])
-  assert.deepEqual((await worker.request('trails.list')).destination, {
-    target: 'details',
-    id: 'a',
-  })
-  assert.equal((await worker.request('trails.list')).destination, undefined)
-  await worker.deactivate()
-})
-
 test('tool exclusion persists and hides live and saved session data without dropping connections on edits', async () => {
   const host = mockHost()
   const rows = [
@@ -278,20 +250,15 @@ for (const cycle of [false, true]) {
   )
 }
 
-test('switches share discovery while pins, filters, titles and destinations remain current', async () => {
+test('switches share discovery while pins, filters and titles remain current', async () => {
   let loads = 0
   const worker = await mountWorker(
     {
       default: (orca) =>
-        register(
-          orca,
-          async () => {
-            loads++
-            return { sessions, warnings: [] }
-          },
-          undefined,
-          async () => {},
-        ),
+        register(orca, async () => {
+          loads++
+          return { sessions, warnings: [] }
+        }),
     },
     { host: mockHost() },
   )
@@ -300,15 +267,12 @@ test('switches share discovery while pins, filters, titles and destinations rema
   await worker.request('trails.edit', { action: 'pin', id: 'a' })
   await worker.request('trails.project', { project: 'b', hidden: true })
   await worker.request('trails.title', { id: 'a', action: 'manual', title: 'Revised' })
-  await worker.request('trails.navigate', { target: 'visits', id: '' })
   const current = await visit()
-  assert.equal(current.destination?.target, 'visits')
   assert.deepEqual(current.trail.pins, ['a'])
   assert.deepEqual(
     current.sessions.map((s) => s.title),
     ['Revised'],
   )
-  assert.equal((await visit()).destination, undefined)
   assert.equal(loads, 1)
   await worker.request('trails.list')
   assert.equal(loads, 2)
@@ -326,7 +290,6 @@ test('expired navigation snapshots request revalidation, refresh errors invalida
             if (++loads === 2) throw Error('offline')
             return { sessions, warnings: [] }
           },
-          undefined,
           undefined,
           undefined,
           () => now,
@@ -454,7 +417,6 @@ test('a delayed superseded summary cannot discard a newer cursor in the same pan
         register(
           orca,
           async () => ({ sessions: sessions.map(({ nativeId, ...s }) => s), warnings: [] }),
-          undefined,
           undefined,
           undefined,
           undefined,

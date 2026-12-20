@@ -1,6 +1,6 @@
-# Orca Trails
+# Trails for Orca
 
-A native sidebar for following work across Orca projects and keeping the connections between independent conversations. Built for Orca 1.4.314 on Linux. The sidebar runs without a build step. Summaries, automatic titles and semantic search use an optional local model.
+A sidebar for following work across Orca projects and keeping the connections between independent conversations. Built for Orca 1.4.314 on Linux. The sidebar bundle is included, so installation needs no build step. Summaries, automatic titles and semantic search use an optional local model.
 
 [Privacy and permissions](PRIVACY.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [MIT license](LICENSE)
 
@@ -23,9 +23,9 @@ read -r repo_url
 orca plugin install "$repo_url"
 ```
 
-Review the repository, version and requested permissions. This plugin runs a trusted Node worker with your user account’s access. If you accept, run the exact command Orca prints with its `--approve` fingerprint. Open **Orca Trails** in the sidebar, check **Now**, then switch to **Map** and back. Enable **Agent Session History** if history is missing.
+Review the repository, version and requested permissions. This plugin runs a trusted Node worker with your user account’s access. If you accept, run the exact command Orca prints with its `--approve` fingerprint. Open **Trails for Orca** in the sidebar, check **Now**, then switch to **Map** and back. Enable **Agent Session History** if history is missing.
 
-Orca assigns the key from the repository owner and the plugin ID `session-trails`. Use `orca plugin list` to find the exact key. To update a Git installation, run `orca plugin update` followed by that key. To remove it, use `orca plugin uninstall` followed by the same key. A pinned commit stays pinned. Keep only one installation running so tab navigation can identify it.
+Orca assigns the key from the repository owner and the plugin ID `session-trails`. Use `orca plugin list` to find the exact key. To update a Git installation, run `orca plugin update` followed by that key. To remove it, use `orca plugin uninstall` followed by the same key. A pinned commit stays pinned. Use one installation to keep your bookmarks and notes together.
 
 ### Install from a ZIP or local checkout
 
@@ -100,7 +100,7 @@ Open **Tools** in the header and uncheck a provider to hide its sessions from th
 
 ## Switching tabs
 
-Now, Find, Visits and Outline share the loaded session list. On a panel switch, Trails reuses the worker’s in-memory discovery results and applies current filters, links and titles. After 30 seconds it shows the cached list first and refreshes it in the background. The refresh button and agent status events in the visible native sidebar request live data. A worker restart clears this cache.
+The single sidebar icon opens Now, Find, Map, Visits and Outline. All five tabs share one session list. Switching tabs preserves the map’s zoom, position and filters. When you reopen the sidebar, Trails reuses the worker’s in-memory discovery results and applies current filters, links and titles. After 30 seconds it shows the cached list first and refreshes it in the background. The refresh button and agent status events in the visible sidebar request live data. A worker restart clears this cache.
 
 ## Reading active sessions
 
@@ -111,7 +111,7 @@ Both **Outline** pickers show the local date and time of the last update before 
 ## Keep your place across projects
 
 1. In **Details**, choose **Resume here** on the session you intend to return to. You can keep one return point per named project. **Continue** in **Now → Resume by project** opens its brief with your note and links to the last branch you visited. With a project selected and no return point, Now shows its last visited session if available.
-2. Choose **Add tags & note**. Add comma-separated tags and write the next step, such as “Review the narration after the audio branch finishes.” Press **Save**. Clear both fields and save to remove them. Each session supports 16 tags of up to 40 characters each and a 4,000-character note. Drafts stay separate while the native panel remains loaded.
+2. Choose **Add tags & note**. Add comma-separated tags and write the next step, such as “Review the narration after the audio branch finishes.” Press **Save**. Clear both fields and save to remove them. Each session supports 16 tags of up to 40 characters each and a 4,000-character note. Drafts stay separate while the panel remains loaded.
 3. Start a **New related chat** or use **Link continuation**. The parent stays marked even as you switch branches or projects. In Details, **From** and **Continued in** navigate the saved links and verified forks. Separate subagent work appears only when exposed as sessions and linked.
 4. Use **☆** to star as many sessions as you like. Stars are independent of pins and return points. **Find → Starred only** includes starred return points. Filter by note text or `#tag` in Find or Map. Stars and flags also appear in Outline.
 
@@ -123,7 +123,7 @@ Open **Details → Browse responses** on a verified local Orca chat. Select an a
 
 **Now → Saved responses** keeps multiple independent points in a project or even in a single conversation. Search the names in Find or Map. Opening an older reply in Trails leaves the current Orca chat, latest message and project return point alone. The reader displays up to 120,000 characters and reports truncation.
 
-Bookmarks open the exact reply in Trails using Orca’s Markdown renderer. Use **Previous reply**, **Next reply**, and **Back to bookmark** to browse nearby replies. Orca’s plugin interface cannot scroll the native chat tab to a message. When **Find in chat** appears, copy the suggested passage, choose **Open workspace** if needed, select the original chat and paste into Ctrl+F (⌘F on Mac). Trails checks the passage against other stored messages in this chat. Orca may need older messages loaded before search can find them.
+Trails displays the bookmarked reply in Markdown. Use **Previous reply**, **Next reply**, and **Back to bookmark** to browse nearby replies. Orca’s plugin interface cannot scroll the native chat tab to a message. When **Find in chat** appears, copy the suggested passage, choose **Open workspace** if needed, select the original chat and paste into Ctrl+F (⌘F on Mac). Trails checks the passage against other stored messages in this chat. Orca may need older messages loaded before search can find them.
 
 On a verified native fork, select **Read fork point** in the child’s Details or click the label on the violet Map edge. The label uses your bookmark name when available. The reader links back to the forked session. A session-level link can still exist without an exact response if Orca lacks that metadata.
 
@@ -175,7 +175,7 @@ Expect `(1, 384)`. If you use a different Python environment, make `ORCA_TRAILS_
 
 ## Local data and access
 
-The native list and HTML graph panels switch through the Orca IDE CLI using the running installation’s plugin key. The trusted Node worker reads Orca workspace and session metadata and runs the local Orca CLI to list open agents including native chats. The panel displays recent reply excerpts. For history sessions with a provider ID and mapped local workspace it reads Markdown headers and excerpts under that workspace's .claude/insights directory on demand. It matches the exact session ID and shows up to eight recent notes. It skips symbolic links, reads up to 16 KiB per note and stops with a visible error above 10,000 directory entries.
+All tab navigation stays inside a single HTML panel. The trusted Node worker reads Orca workspace and session metadata and runs the local Orca CLI to list open agents including native chats. The panel displays recent reply excerpts. For history sessions with a provider ID and mapped local workspace it reads Markdown headers and excerpts under that workspace's .claude/insights directory on demand. It matches the exact session ID and shows up to eight recent notes. It skips symbolic links, reads up to 16 KiB per note and stops with a visible error above 10,000 directory entries.
 
 The plugin saves links, dismissal pairs, pins, visits, observed workspace names and branches, and referenced session metadata including titles in its own Orca storage. Titles can contain user prompt text. It does not save reply or Insights excerpts. Saved history entries are checked against Orca’s local archive by exact provider ID before resumption. Unverified references remain visible without resume controls. There is no telemetry. The worker uses workspace-write for navigation and terminal focus, and agent-launch for explicit chat creation and resume requests.
 
@@ -185,6 +185,9 @@ Run from the repository root with the Orca IDE CLI on PATH. On Linux, confirm th
 
 ```sh
 orca plugin types . --json
+npm ci --prefix ui --no-bin-links --ignore-scripts
+npm run build --prefix ui
+npm test --prefix ui
 npm install --prefix .orca/tools --ignore-scripts --no-bin-links --no-audit --no-fund @types/node@22
 npx --yes --package typescript@5 tsc -p .
 orca plugin test . --json
@@ -193,6 +196,8 @@ orca plugin check . --json
 orca plugin inspect . --json
 ```
 
-The development dependencies stay under the ignored .orca directory. The tests use fixtures. The render check uses a synthetic session. Inspect output for local paths before sharing it.
+The browser test uses synthetic sessions and a local Chrome executable. Set `CHROME_PATH` if Chrome is outside its default Linux location. Use `--no-bin-links` because Orca refuses symlinks in plugin folders. Keep dependencies in ignored directories.
+
+After editing sidebar TypeScript or TSX, run `npm run build --prefix ui` and include the regenerated `ui/sidebar.js` with the source changes. The build maps the shared Orca view components to Preact in the HTML panel. The Orca test kit exercises the same view logic with a mock host. The browser test exercises the installed bundle, including tab navigation, the graph and Markdown. Inspect output for local paths before sharing it.
 
 For a development folder, load with `orca plugin dev load . --json`. Review the grants and use the approval command Orca returns if you accept them. Development mode runs subsequent edits automatically. Open with `orca plugin open local.session-trails --panel orca-trails --json`. After updating a checkout, run `orca plugin dev reload .`. Remove the development registration with `orca plugin dev unload . --json`.

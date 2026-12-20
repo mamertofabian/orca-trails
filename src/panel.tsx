@@ -25,7 +25,7 @@ import {
   Separator,
   type PanelContext,
 } from 'orca'
-import type { Snapshot, Change, Insight, Session } from './protocol'
+import type { Snapshot, Change, Insight, Session, Destination } from './protocol'
 import { center, sessionMap, seedMap } from './map'
 import { daily, gitPanel } from './briefing-panel'
 import {
@@ -34,6 +34,7 @@ import {
   responseReader,
   openReader,
   closeReader,
+  activeReply,
 } from './response-panel'
 import { titlePump } from './backfill'
 import { groupRuns, workingOrder, type WorkingOrder } from './groups'
@@ -378,13 +379,35 @@ function titleControls(s: Session) {
   )
 }
 let revision = 0
-async function graph(id = '') {
+// HTML hosts the interactive map beside the shared view tree. Navigation
+// stays in this panel and never starts a second session discovery.
+let focusRequest: string | undefined
+function graph(id = '') {
   set(error, '')
-  try {
-    await plugin.request('trails.navigate', { target: 'graph', id })
-  } catch (e) {
-    fail(e)
-  }
+  set(showTools, false)
+  focusRequest = id || undefined
+  navigate('Map')
+}
+export function graphState() {
+  if (read(view) !== 'Map' || activeReply() || read(showTools)) return null
+  const data = read(snapshot)
+  if (!data || data.sessions.some((s) => s.id === read(selected))) return null
+  const focus = focusRequest
+  focusRequest = undefined
+  return { data, focus }
+}
+export function screenKey() {
+  return JSON.stringify([read(view), read(selected), activeReply(), read(showTools), read(origin)])
+}
+export const graphActions = {
+  edit,
+  fail,
+  navigate({ target, id, itemId }: Destination) {
+    set(error, '')
+    if (target === 'link') return linkFrom(id)
+    if (itemId) return openReader(id, itemId)
+    return choose(id)
+  },
 }
 // Keep a single in-flight request and one trailing refresh per panel lifetime.
 let refresh: (preferCache?: boolean) => Promise<void>
@@ -440,29 +463,6 @@ async function loadSnapshot(signal: AbortSignal, preferCache: boolean) {
       if (!next.revalidate) orderWorking(next)
       set(snapshot, next)
       if (!next.revalidate) void pump()
-      const dest = next.destination
-      if (dest) {
-        set(origin, '')
-        set(error, '')
-        if (dest.id) center(dest.id, true)
-        const tabs = {
-          now: 'Now',
-          tools: 'Now',
-          find: 'Find',
-          visits: 'Visits',
-          details: 'Now',
-          outline: 'Outline',
-          link: 'Outline',
-          graph: 'Outline',
-        }
-        navigate(tabs[dest.target])
-        set(showTools, dest.target === 'tools')
-        if (dest.target === 'details') {
-          if (dest.itemId) await openReader(dest.id, dest.itemId)
-          else await choose(dest.id)
-        }
-        if (dest.target === 'link') linkFrom(dest.id)
-      }
       return next.revalidate
     } else return true
   } catch (e) {
@@ -486,9 +486,6 @@ export function setup(ctx: PanelContext) {
         revision++
         set(snapshot, { ...data, trail })
       }
-    }),
-    plugin.on('trails.destination', ({ panel }) => {
-      if (panel === 'orca-trails') void refresh(true)
     }),
     on('workspace.changed', ({ context }) => {
       if (!context) return
@@ -875,6 +872,14 @@ function rows(title: string, entries: Session[], working = false) {
 function overview(data: Snapshot) {
   const tab = read(view)
   const all = data.sessions
+  if (tab === 'Map')
+    return data.warnings
+      .filter((w) => !w.startsWith('Showing the latest'))
+      .map((w) => (
+        <Text tone="warning" size="xs">
+          {w}
+        </Text>
+      ))
   const link = read(origin)
   const projects = [...new Set(all.map((s) => s.project))].sort()
   const q = read(query).toLowerCase().trim()

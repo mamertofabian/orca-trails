@@ -1,8 +1,8 @@
 {
   "manifestVersion": 2,
   "id": "session-trails",
-  "name": "Orca Trails",
-  "version": "0.1.0",
+  "name": "Trails for Orca",
+  "version": "0.1.1",
   "description": "Follow active work across projects, connect conversations and revisit session insights.",
   "engines": {
     "orca": ">=1.4.314"
@@ -14,20 +14,11 @@
     "panels": [
       {
         "id": "orca-trails",
-        "title": "Orca Trails",
+        "title": "Trails for Orca",
         "icon": {
           "path": "M8 18a2.5 2.5 0 1 1-5 0 2.5 2.5 0 1 1 5 0ZM8 18h9a3 3 0 0 0 0-6H7a3 3 0 0 1 0-6h5M15 9V2l6 2.5L15 7"
         },
-        "entry": "src/panel.tsx",
-        "ui": "components"
-      },
-      {
-        "id": "graph",
-        "title": "Trails Map",
-        "icon": {
-          "path": "M2 6l7-3 6 3 7-3v15l-7 3-6-3-7 3ZM9 3v15M15 6v15"
-        },
-        "entry": "src/graph.ts",
+        "entry": "ui/sidebar.html",
         "ui": "html"
       }
     ]
@@ -55,7 +46,7 @@
   "license": "MIT",
   "cover": {
     "path": "marketplace/cover.webp",
-    "alt": "Orca Trails. A glowing turquoise mountain path forks toward two summit flags."
+    "alt": "Trails for Orca. A glowing turquoise mountain path forks toward two summit flags."
   },
   "screenshots": [
     {

@@ -1,20 +1,19 @@
+import { readFileSync } from 'node:fs'
 import { assert, test } from 'orca/testing'
-import { installationKey } from './installation'
 
-const installed = (pluginKey: string) => ({
-  pluginKey,
-  name: 'Orca Trails',
-  status: 'running',
-  panels: [{ id: 'orca-trails' }, { id: 'graph' }],
-})
-test('navigation uses the installed key for both a local folder and a Git repository', () => {
-  for (const key of ['local.session-trails', 'example.session-trails']) {
-    assert.equal(installationKey([installed('local.other'), installed(key)]), key)
-  }
-})
-test('never navigate to an unrelated or ambiguous installation', () => {
-  assert.throws(() => installationKey([{ ...installed('example.session-trails'), panels: [] }]))
-  assert.throws(() =>
-    installationKey([installed('local.session-trails'), installed('example.session-trails')]),
+test('a single HTML sidebar panel hosts both the session views and interactive map', () => {
+  const manifest = JSON.parse(readFileSync(new URL('../orca-plugin.json', import.meta.url), 'utf8'))
+  assert.deepEqual(
+    manifest.contributes.panels.map(({ id, ui }: { id: string; ui: string }) => ({ id, ui })),
+    [{ id: 'orca-trails', ui: 'html' }],
   )
+})
+
+test('community name is consistent across the listing and sidebar and keeps existing storage', async () => {
+  const manifest = JSON.parse(readFileSync(new URL('../orca-plugin.json', import.meta.url), 'utf8'))
+  const { header } = await import('./header')
+  assert.equal(manifest.id, 'session-trails')
+  assert.ok(!/^orca\b|official orca/i.test(manifest.name))
+  assert.equal(manifest.name, header.title)
+  assert.equal(manifest.contributes.panels[0].title, manifest.name)
 })

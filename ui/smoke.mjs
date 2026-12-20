@@ -1,0 +1,173 @@
+import assert from 'node:assert/strict'
+import { chromium } from 'playwright-core'
+import { readFile } from 'node:fs/promises'
+
+// Run the same local bundle that ships. Never connect to a running Orca host.
+const manifest = JSON.parse(await readFile('../orca-plugin.json', 'utf8'))
+assert.equal(manifest.contributes.panels.length, 1)
+const browser = await chromium.launch({
+  executablePath: process.env.CHROME_PATH || '/usr/bin/google-chrome',
+})
+try {
+  const page = await browser.newPage({ viewport: { width: 360, height: 850 } })
+  page.setDefaultTimeout(3000)
+  const errors = []
+  page.on('pageerror', (err) => errors.push(err.message))
+  await page.route('**/*', (route) => {
+    if (route.request().url().startsWith('file:')) return route.continue()
+    errors.push(route.request().url())
+    return route.abort()
+  })
+  await page.addInitScript(() => {
+    const sessions = ['Plan offline downloads', 'Cache tiles', 'Design the guide'].map(
+      (title, i) => ({
+        id: String(i),
+        agent: i === 2 ? 'claude' : 'codex',
+        title,
+        project: i === 2 ? 'Beacon' : 'Atlas',
+        branch: i ? 'feat/cache' : 'main',
+        state: i === 0 ? 'waiting' : 'working',
+        updatedAt: Date.now() - 60000 * (1 + i),
+        last: '## Ready',
+        workspace: 'Demo',
+        workspaceId: 'w',
+        forkItemId: i === 1 ? 'reply' : undefined,
+      }),
+    )
+    const trail = {
+      visits: [],
+      links: [{ parent: '0', child: '1', fork: true }],
+      pins: [],
+      marks: { 0: { bookmarks: [{ itemId: 'reply', name: 'Cache policy', savedAt: 1 }] } },
+    }
+    window.calls = []
+    const on = () => ({ dispose() {} })
+    window.orca = {
+      on,
+      storage: { get: async () => null, set: async () => {} },
+      plugin: {
+        on,
+        async request(name, input) {
+          window.calls.push([name, input])
+          if (name === 'trails.list')
+            return { sessions, trail, tools: ['codex', 'claude'], warnings: [] }
+          if (name === 'trails.edit') return trail
+          if (name === 'trails.brief') return { insights: [] }
+          if (name === 'trails.response')
+            return {
+              text: '## Cache policy\n\n**Offline** maps\n\n- Trail\n\n<img src="https://invalid.example/track">\n\n![bad](https://invalid.example/track)',
+              limited: false,
+            }
+          throw Error('Unexpected request ' + name)
+        },
+      },
+    }
+  })
+  await page.goto(new URL('../' + manifest.contributes.panels[0].entry, import.meta.url).href)
+  const button = (name) => page.getByRole('button', { name, exact: true })
+  const click = async (name) => button(name).click()
+  const checkWidth = async () =>
+    assert.equal(
+      await page.evaluate(
+        () =>
+          document.querySelector('#panel').scrollWidth >
+          document.querySelector('#panel').clientWidth,
+      ),
+      false,
+    )
+  await page.getByText('Needs you', { exact: true }).waitFor()
+  await checkWidth()
+  const start = await button('Map').boundingBox()
+  await click('Map')
+  assert.deepEqual(await button('Map').boundingBox(), start)
+  assert.equal(await page.locator('#world .node').count(), 3)
+  assert.equal(
+    await page
+      .locator('.node')
+      .first()
+      .evaluate((el) => el.offsetWidth),
+    196,
+  )
+  await page.selectOption('#project', 'Atlas')
+  await click('Fit')
+  await click('Zoom in')
+  const transform = () => page.locator('#world').evaluate((el) => el.style.transform)
+  const beforePan = await transform()
+  const rect = await page.locator('#view').boundingBox()
+  await page.mouse.move(rect.x + 8, rect.y + 10)
+  await page.mouse.down()
+  await page.mouse.move(rect.x + 21, rect.y + 24, { steps: 3 })
+  await page.mouse.up()
+  const zoom = await transform()
+  assert.notEqual(zoom, beforePan)
+  await page.locator('.fork-point').click()
+  await page.locator('.markdown strong').waitFor()
+  assert.equal(await page.locator('.markdown strong').textContent(), 'Offline')
+  assert.equal(await page.locator('.markdown img').count(), 0)
+  await click('← Back')
+  assert.equal(await transform(), zoom)
+  await click('Details')
+  await page.getByText('Last reply', { exact: true }).waitFor()
+  await click('← Back')
+  assert.equal(await transform(), zoom)
+  await click('Link continuation')
+  await click('Cancel')
+  assert.equal(await transform(), zoom)
+  await click('Find')
+  await page.getByLabel('Search', { exact: true }).fill('Guide')
+  assert.equal(await page.locator('.list .entry').count(), 1)
+  await page.getByLabel('Search', { exact: true }).fill('')
+  for (const label of ['Visits', 'Outline', 'Now', 'Map']) {
+    await click(label)
+    if (label === 'Outline') {
+      await page.getByText(/Browse by project and workspace/).click()
+      const tree = page.locator('ul[aria-label="Project sessions"]')
+      const group = tree.locator('.entry').first()
+      await group.click()
+      const child = tree.locator('ul .entry').first()
+      assert.equal(await child.isVisible(), true)
+      await group.press('ArrowDown')
+      assert.ok(await child.evaluate((el) => el === document.activeElement))
+      await page.keyboard.press('ArrowLeft')
+      assert.ok(await group.evaluate((el) => el === document.activeElement))
+      await group.press('ArrowLeft')
+      assert.equal(await child.isVisible(), false)
+      await group.press('ArrowRight')
+      assert.equal(await child.isVisible(), true)
+      await group.press('ArrowRight')
+      assert.ok(await child.evaluate((el) => el === document.activeElement))
+    }
+    await checkWidth()
+  }
+  assert.equal(await page.inputValue('#project'), 'Atlas')
+  assert.equal(await transform(), zoom)
+  await click('Tools')
+  await page.getByText('Visible tools', { exact: true }).waitFor()
+  await click('Done')
+  assert.equal(await transform(), zoom)
+  await click('Now')
+  await page.getByRole('button', { name: 'Details' }).first().click()
+  await click('Explore on map')
+  await page.locator('.node[aria-pressed=true]').waitFor()
+  assert.equal(await page.locator('.node[aria-pressed=true]').getAttribute('data-id'), '0')
+  await page.evaluate(() => (document.documentElement.className = 'light'))
+  await page.setViewportSize({ width: 320, height: 720 })
+  await checkWidth()
+  await click('Now')
+  await page.getByLabel('Hold order').check()
+  await click('Map')
+  await click('Now')
+  assert.equal(await page.getByLabel('Hold order').isChecked(), true)
+  const calls = await page.evaluate(() => window.calls)
+  assert.equal(calls.filter(([name]) => name === 'trails.list').length, 1)
+  assert.ok(!calls.some(([name]) => ['trails.open', 'trails.navigate'].includes(name)))
+  assert.deepEqual(calls.find(([name]) => name === 'trails.response')[1], {
+    id: '0',
+    itemId: 'reply',
+  })
+  assert.equal(await page.locator('#failure').textContent(), '')
+  assert.deepEqual(errors, [])
+  console.log('Single sidebar navigation, filters, map, bookmarks and Markdown passed')
+} finally {
+  await browser.close()
+}

@@ -26,7 +26,6 @@ test('automatic titles cache per response, re-evaluate changed content, sync onl
             orca,
             async () => ({ sessions: [{ ...row, last }], warnings: [] }),
             undefined,
-            undefined,
             {
               generate: async () => 'Alias ' + ++calls,
               sync: async (_, title) => {
@@ -68,7 +67,7 @@ test('manual title on an unmapped chat overrides prior history alias and survive
   const worker = await mountWorker(
     {
       default: (orca) =>
-        register(orca, async () => ({ sessions, warnings: [] }), undefined, undefined, {
+        register(orca, async () => ({ sessions, warnings: [] }), undefined, {
           generate: async () => 'Generated',
           sync: async () => {},
         }),
@@ -98,7 +97,7 @@ test('late model results cannot overwrite manual changes', async () => {
   const worker = await mountWorker(
     {
       default: (orca) =>
-        register(orca, async () => ({ sessions: [row], warnings: [] }), undefined, undefined, {
+        register(orca, async () => ({ sessions: [row], warnings: [] }), undefined, {
           generate: async () => {
             started()
             return answer

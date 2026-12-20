@@ -1,4 +1,4 @@
-name: Check Orca Trails
+name: Check Trails for Orca
 on: [push, pull_request]
 permissions:
   contents: read
@@ -28,6 +28,10 @@ jobs:
       - name: Validate and test with isolated fixtures
         run: |
           orca plugin types . --json
+          npm ci --prefix ui --ignore-scripts --no-bin-links --no-audit --no-fund
+          npm run build --prefix ui
+          git diff --exit-code -- ui/sidebar.js
+          npm test --prefix ui
           npm install --prefix .orca/tools --ignore-scripts --no-bin-links --no-audit --no-fund @types/node@22.20.8 typescript@5.9.3
           node .orca/tools/node_modules/typescript/bin/tsc -p .
           orca plugin validate . --json

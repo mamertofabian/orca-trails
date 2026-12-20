@@ -1,6 +1,6 @@
 # Privacy and permissions
 
-Orca Trails is a trusted worker and two panels. It runs as your OS user. The grants below describe Orca APIs. They do not sandbox the Node worker or its subprocesses. Review the source and the installation fingerprint before enabling it.
+Trails for Orca is a trusted worker and one HTML panel. It runs as your OS user. The grants below describe Orca APIs. They do not sandbox the Node worker or its subprocesses. Review the source and the installation fingerprint before enabling it.
 
 | Grant | Purpose |
 | --- | --- |
@@ -13,7 +13,7 @@ Orca Trails is a trusted worker and two panels. It runs as your OS user. The gra
 
 ## Local sources and actions
 
-- The Orca CLI supplies open agent titles, IDs, statuses and recent replies. Trails also calls it for panel switching, history searches, reading dialogue, focusing terminals and explicit chat actions. **Sync to Orca** renames a supported native chat and can appear on paired devices. Starting or resuming an agent can use that agent’s configured service.
+- The Orca CLI supplies open agent titles, IDs, statuses and recent replies. Trails also calls it for history searches, reading dialogue, focusing terminals and explicit chat actions. **Sync to Orca** renames a supported native chat and can appear on paired devices. Starting or resuming an agent can use that agent’s configured service.
 - Under Orca’s user data directory, Trails reads `agent-session-domain.db` for identity, fork mapping and user-requested assistant reply reads, `profiles/<profile>/profile-state.db` for tab selection, and `ai-vault/session-search.sqlite` for archive lookup. It reads the active profile index and polls selected pane metadata every 2.5 seconds while the worker is active. These are internal Orca formats. Changes can prevent matching, activity tracking or archive search. Trails opens these databases read-only. Do not edit them to repair the plugin.
 - Local Claude and Codex transcript files and workspace `.claude/insights` notes supply dialogue, titles, summaries and briefing evidence. Git status is requested on demand. Displayed content, filenames, paths, titles and replies may contain confidential information. Filters control visibility and model selection. They do not prevent the initial local enumeration or erase stored data.
 - The plugin makes no telemetry calls. Local AI requests go to `127.0.0.1:1234` without credentials. Redirects are refused. Use a trusted server. A local proxy can still log or forward requests. Automatic naming sends excerpts when enabled. Briefings and summaries send selected dialogue, project information or notes from Insights. Search by meaning sends the query. Pattern-based credential filtering cannot identify every sensitive value. Private notes entered in Trails are not included in generated prompts.
@@ -21,7 +21,7 @@ Orca Trails is a trusted worker and two panels. It runs as your OS user. The gra
 
 ## Retention and removal
 
-Response bookmark names, item IDs and save times, saved marks, note text, tags, visit history, read receipts, original and generated titles, local session identifiers, filters and stored references live in Orca's plugin storage. The response reader retrieves visible top-level assistant text on demand and holds the text in memory. It checks possible Find phrases against other local messages in the same chat without changing the clipboard. Bookmarking does not copy message bodies into storage or call a model. Summaries and search results are held in memory. Local titles may contain pieces of user prompts. Removing a filter or switching accounts is not a data deletion mechanism.
+Response bookmark names, item IDs and save times, saved marks, note text, tags, visit history, read receipts, original and generated titles, local session identifiers, filters and stored references live in Orca's plugin storage. The sidebar renders Markdown locally. Embedded HTML, links and images are inert and do not make network requests. The response reader retrieves visible top-level assistant text on demand and holds the text in memory. It checks possible Find phrases against other local messages in the same chat without changing the clipboard. Bookmarking does not copy message bodies into storage or call a model. Summaries and search results are held in memory. Local titles may contain pieces of user prompts. Removing a filter or switching accounts is not a data deletion mechanism.
 
 1. Note the exact installation key from `orca plugin list`. Disable or uninstall the plugin, or unload its development folder, then quit Orca.
 2. In Orca’s user data folder, locate `plugins-data/<plugin-key>`. Typical roots are `~/.config/orca` on Linux and `~/Library/Application Support/Orca` on macOS. Confirm the actual profile and key before moving that one directory to the Trash. This removes the selected installation’s local marks and settings. Other installations have separate directories.

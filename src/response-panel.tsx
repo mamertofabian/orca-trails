@@ -32,6 +32,10 @@ const state = atom<Reader | null>(null)
 const name = atom<string | null>(null)
 const busy = atom(false)
 let sequence = 0
+export function activeReply() {
+  const reader = read(state)
+  return reader && [reader.id, reader.itemId]
+}
 export function closeReader() {
   sequence++
   set(state, null)

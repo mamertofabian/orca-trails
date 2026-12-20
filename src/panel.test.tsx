@@ -386,41 +386,29 @@ test('an unmapped session still offers details without attempting workspace navi
   await view.unmount()
 })
 
-test('Map opens the graph and returning from a node shows its details without opening the workspace', async () => {
-  const trail = { pins: [], links: [], visits: [] }
-  const row = {
-    id: 'a',
-    workspaceId: 'w',
-    title: 'Plan',
-    project: 'Film',
-    workspace: 'dev',
-    agent: 'codex',
-    state: 'working' as const,
-    last: 'Ready',
-    updatedAt: 1,
-  }
-  let target = ''
+test('Map shares the sidebar snapshot and returns to Now without another host request', async () => {
+  let reads = 0
   const host = mockHost({
     requests: {
-      'trails.list': () => ({
-        sessions: [row],
-        warnings: [],
-        trail,
-        ...(target ? { destination: { target: 'details' as const, id: 'a' } } : {}),
-      }),
-      'trails.navigate': (request) => {
-        target = request.target
-        return { opened: true }
+      'trails.list': () => {
+        reads++
+        return {
+          sessions: [],
+          warnings: ['Discovery incomplete', 'Showing the latest 100 sessions'],
+          trail: { pins: [], links: [], visits: [] },
+        }
       },
-      'trails.edit': () => trail,
-      'trails.brief': () => ({ insights: [] }),
     },
   })
   const view = await mount(panel, { host })
   await view.press({ text: 'Map' })
-  assert.equal(target, 'graph')
-  await view.post('trails.destination', { panel: 'orca-trails' })
-  assert.ok(view.find({ text: 'Ready' }))
+  assert.equal(view.find({ text: 'Map' })?.props.variant, 'solid')
+  assert.ok(!view.find({ label: 'Search' }))
+  assert.ok(view.find({ text: 'Discovery incomplete' }))
+  assert.ok(!view.find({ text: 'Showing the latest 100 sessions' }))
+  await view.press({ text: 'Now' })
+  assert.ok(view.find({ label: 'Search' }))
+  assert.equal(reads, 1)
   assert.deepEqual(view.errors, [])
   await view.unmount()
 })
@@ -707,7 +695,7 @@ test('Projects lets a hidden project return even if its sessions are all exclude
   await view.unmount()
 })
 
-test('the tab strip stays in a single fixed row above tools and notices on every native tab', async () => {
+test('the tab strip stays in a single fixed row above tools and notices on every tab', async () => {
   const host = mockHost({
     requests: {
       'trails.list': () => ({
@@ -720,7 +708,7 @@ test('the tab strip stays in a single fixed row above tools and notices on every
   })
   const view = await mount(panel, { host })
   await view.press({ text: 'Tools' })
-  for (const tab of ['Now', 'Find', 'Visits', 'Outline']) {
+  for (const tab of ['Now', 'Find', 'Map', 'Visits', 'Outline']) {
     await view.press({ text: tab })
     const buttons = view.findAll({ type: 'Button' }).map((b) => b.text)
     assert.deepEqual(buttons.slice(0, 6), ['Tools', 'Now', 'Find', 'Map', 'Visits', 'Outline'])
@@ -730,7 +718,7 @@ test('the tab strip stays in a single fixed row above tools and notices on every
   await view.unmount()
 })
 
-test('only navigation asks for cached data, local tabs reuse the loaded snapshot and stale results refresh', async () => {
+test('only initial loading asks for cached data, local tabs reuse the loaded snapshot and stale results refresh', async () => {
   const cacheRequests: boolean[] = []
   const host = mockHost({
     requests: {
@@ -748,7 +736,7 @@ test('only navigation asks for cached data, local tabs reuse the loaded snapshot
   const view = await mount(panel, { host })
   for (const tab of ['Visits', 'Outline', 'Now', 'Find']) await view.press({ text: tab })
   assert.deepEqual(cacheRequests, [true, false])
-  await view.post('trails.destination', { panel: 'orca-trails' })
+  await view.press({ text: 'Map' })
   await view.press({ label: 'Refresh' })
   await view.emit('agent.status.changed', {
     workspaceId: null,
@@ -756,7 +744,7 @@ test('only navigation asks for cached data, local tabs reuse the loaded snapshot
     state: 'working',
     receivedAt: 1,
   })
-  assert.deepEqual(cacheRequests, [true, false, true, false, false])
+  assert.deepEqual(cacheRequests, [true, false, false, false])
   await view.unmount()
 })
 

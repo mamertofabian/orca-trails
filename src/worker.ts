@@ -1,11 +1,8 @@
 import type { OrcaWorkerApi } from 'orca/worker'
-import { execFile } from 'node:child_process'
-import { promisify } from 'node:util'
 import { searchArchive, restoreArchive } from './archive'
 import { focusSession, observedFocus, readConversation } from './focus'
 import { response, responses } from './responses'
-import { installationKey } from './installation'
-import { discover, resolveCli } from './sessions'
+import { discover } from './sessions'
 import { lookupInsights } from './insights'
 import { identities, resolveTrail, IdentityConflict } from './identity'
 import { titles, type Services } from './titles'
@@ -16,7 +13,7 @@ import { gitSummary } from './briefing-git'
 import { semantic } from './ai'
 import { markSession } from './marks'
 import { launchRelated } from './related'
-import type { Change, Destination, Session, Trail } from './protocol'
+import type { Change, Session, Trail } from './protocol'
 
 type Saved = { trail: Trail; records: Session[] }
 const cacheLifetimeMs = 30_000
@@ -25,61 +22,16 @@ const toolKey = 'excluded-tools'
 function provider(s: Session) {
   return s.agent.trim().toLowerCase()
 }
-let activeKey: string | undefined
-async function openPanel(panel: string) {
-  const cli = resolveCli(process.platform, process.env.ORCA_USER_DATA_PATH)
-  async function command(args: string[]) {
-    const { stdout } = await promisify(execFile)(
-      cli,
-      ['plugin', ...args, '--environment', 'local', '--json'],
-      {
-        timeout: 5500,
-        maxBuffer: 4 * 1024 * 1024,
-        env: { ...process.env, ELECTRON_RUN_AS_NODE: undefined },
-      },
-    )
-    const response = JSON.parse(stdout)
-    if (!response.ok) throw Error('Could not access Trails panel.')
-    return response.result
-  }
-  activeKey ??= installationKey((await command(['list'])).plugins)
-  await command(['open', activeKey, '--panel', panel])
-}
 export function register(
   orca: OrcaWorkerApi,
   load: typeof discover,
   launch = launchRelated,
-  show = openPanel,
   services?: Services,
   now: () => number = Date.now,
   summarizeSession = createSummary,
 ) {
-  let route: { panel: string; destination: Destination; until: number } | undefined
-  orca.panels.handle('trails.navigate', async ({ target, id, itemId }) => {
-    if (id || ['details', 'link'].includes(target)) {
-      await ensureLoaded()
-      find(id)
-    }
-    const panel = target === 'graph' ? 'graph' : 'orca-trails'
-    const next = {
-      panel,
-      destination: { target, id, ...(itemId ? { itemId } : {}) },
-      until: Date.now() + 12000,
-    }
-    route = next
-    try {
-      await show(panel)
-      if (route === next) orca.panels.post('trails.destination', { panel })
-      return { opened: true }
-    } catch {
-      if (route === next) route = undefined
-      throw Error(
-        'Could not switch Trails panels. Open Trails Map or Orca Trails from the sidebar.',
-      )
-    }
-  })
   // The session map and its corresponding trail are scoped to this worker.
-  // Reproject names, filters and one-shot navigation on every read.
+  // Reproject names and filters on every read.
   type Discovery = { at: number; warnings: string[]; trail: Trail }
   let cache: Discovery | undefined
   let inFlight: Promise<Discovery> | undefined
@@ -147,7 +99,6 @@ export function register(
       await orca.storage.set(key, [...next].sort())
       if (key === toolKey) excluded = next
       else hiddenProjects = next
-      orca.panels.post('trails.destination', { panel: 'graph' })
       return { saved: true }
     })
     pending = write.then(
@@ -286,11 +237,10 @@ export function register(
     await ensureLoaded()
     return readConversation(find(id))
   })
-  orca.panels.handle('trails.list', async (input, { panel }) => {
+  orca.panels.handle('trails.list', async (input) => {
     if (!input?.preferCache || !cache) await fresh()
     await pending
     const current = cache ?? (await fresh())
-    const surface = panel.contributionId === 'graph' ? 'graph' : 'orca-trails'
     const all = [...sessions.values()]
     for (const id of [
       ...Object.keys(current.trail.marks ?? {}),
@@ -305,7 +255,7 @@ export function register(
       }
     }
     const tools = [...new Set([...excluded, ...all.map(provider)])].sort()
-    const snapshot = {
+    return {
       warnings: observationIssue ? [...current.warnings, observationIssue] : current.warnings,
       ...(input?.preferCache && now() - current.at >= cacheLifetimeMs ? { revalidate: true } : {}),
       tools,
@@ -316,13 +266,6 @@ export function register(
       sessions: all.filter(visible).map(names.display),
       trail: visibleTrail(current.trail),
     }
-    if (route?.panel === surface && route.until > Date.now()) {
-      const { destination } = route
-      route = undefined
-      if (!destination.id || snapshot.sessions.some((s) => s.id === destination.id))
-        return { ...snapshot, destination }
-    }
-    return snapshot
   })
   function apply(change: Change, created?: { parent: Session; child: Session }) {
     const write = pending.then(async () => {
