@@ -157,9 +157,11 @@ test('verified native fork maps across history and open sessions', () => {
     [{ ...chat, kind: 'chat' }],
     [
       { id: 'chat', agent: 'codex', nativeId: 'thread' },
-      { id: 'new', agent: 'codex', nativeId: 'child', parent: 'chat' },
+      { id: 'new', agent: 'codex', nativeId: 'child', parent: 'chat', itemId: 'review' },
     ],
   )
   assert.equal(rows[0].paneKey, chat.paneKey)
   assert.equal(rows[1].forkParentId, 'orca:chat')
+  assert.equal(rows[1].forkItemId, 'review')
+  assert.equal(rows[1].orcaId, 'new')
 })

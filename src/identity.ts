@@ -13,6 +13,22 @@ export function identities(current: Session[], saved: Session[]) {
     if (target && sessions.has(target)) aliases.set(s.id, target)
     else sessions.set(s.id, s)
   }
+  // The archive index has no Orca journal IDs. Preserve the saved address
+  // only for the same provider identity; the reader rechecks it in SQLite.
+  for (const savedRow of saved) {
+    const id = aliases.get(savedRow.id) ?? savedRow.id
+    const row = sessions.get(id)
+    if (
+      row?.state === 'history' &&
+      !row.orcaId &&
+      savedRow.orcaId &&
+      row.agent === savedRow.agent &&
+      row.nativeId &&
+      row.nativeId === savedRow.nativeId
+    ) {
+      sessions.set(id, { ...row, orcaId: savedRow.orcaId })
+    }
+  }
   return { sessions, aliases }
 }
 export class IdentityConflict extends Error {}
@@ -49,7 +65,19 @@ export function resolveTrail(trail: Trail, aliases: Map<string, string>): Trail 
         throw new IdentityConflict('Conflicting session notes.')
       const tags = [...new Set([...(existing.tags ?? []), ...(mark.tags ?? [])])]
       if (tags.length > 16) throw new IdentityConflict('Conflicting session tags.')
-      marks[key] = { ...existing, ...mark, ...(tags.length ? { tags } : {}) }
+      const bookmarks = [
+        ...new Map(
+          [...(existing.bookmarks ?? []), ...(mark.bookmarks ?? [])]
+            .sort((a, b) => a.savedAt - b.savedAt)
+            .map((b) => [b.itemId, b]),
+        ).values(),
+      ].sort((a, b) => b.savedAt - a.savedAt)
+      marks[key] = {
+        ...existing,
+        ...mark,
+        ...(bookmarks.length ? { bookmarks } : {}),
+        ...(tags.length ? { tags } : {}),
+      }
     } else marks[key] = mark
   }
   const readAt: Record<string, number> = Object.create(null)

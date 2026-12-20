@@ -3,6 +3,7 @@ import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import { searchArchive, restoreArchive } from './archive'
 import { focusSession, observedFocus, readConversation } from './focus'
+import { response, responses } from './responses'
 import { installationKey } from './installation'
 import { discover, resolveCli } from './sessions'
 import { lookupInsights } from './insights'
@@ -54,13 +55,17 @@ export function register(
   summarizeSession = createSummary,
 ) {
   let route: { panel: string; destination: Destination; until: number } | undefined
-  orca.panels.handle('trails.navigate', async ({ target, id }) => {
+  orca.panels.handle('trails.navigate', async ({ target, id, itemId }) => {
     if (id || ['details', 'link'].includes(target)) {
       await ensureLoaded()
       find(id)
     }
     const panel = target === 'graph' ? 'graph' : 'orca-trails'
-    const next = { panel, destination: { target, id }, until: Date.now() + 12000 }
+    const next = {
+      panel,
+      destination: { target, id, ...(itemId ? { itemId } : {}) },
+      until: Date.now() + 12000,
+    }
     route = next
     try {
       await show(panel)
@@ -269,6 +274,14 @@ export function register(
     while (history.size > 500) history.delete(history.keys().next().value!)
     return { ...page, sessions: [...matches.values()] }
   })
+  orca.panels.handle('trails.responses', async ({ id, before }) => {
+    await ensureLoaded(id)
+    return responses(find(id), before)
+  })
+  orca.panels.handle('trails.response', async ({ id, itemId }) => {
+    await ensureLoaded(id)
+    return response(find(id), itemId)
+  })
   orca.panels.handle('trails.conversation', async ({ id }) => {
     await ensureLoaded()
     return readConversation(find(id))
@@ -341,7 +354,7 @@ export function register(
       const fork = displayed.links.find(
         (l) => l.child === id && l.fork && (!parent || l.parent === parent),
       )
-      const trail = ['star', 'resume', 'annotate'].includes(action)
+      const trail = ['star', 'resume', 'annotate', 'bookmark', 'forget'].includes(action)
         ? markSession(full, change, (key) => find(key, true), visible)
         : action === 'unlink' && fork
           ? edit(full, 'dismiss', id, fork.parent, now())

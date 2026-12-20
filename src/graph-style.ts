@@ -37,6 +37,8 @@ small,.muted{color:var(--ink);font-size:11px}
 #project{flex:1;background:var(--surface)}
 #linked{width:auto}
 .region{pointer-events:none;position:absolute;left:0;border-radius:12px;border:1px solid var(--line);background:color-mix(in srgb,var(--surface) 34%,transparent);padding:6px 12px;font-weight:650;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fork-point{position:absolute;z-index:1;transform:translate(-50%,-50%);max-width:182px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;border:1px solid #ac99ff;background:var(--surface);border-radius:16px;font-size:11px;padding:3px 9px}
+.fork-point:hover{background:var(--surface);outline:1px solid #ac99ff}
 #world path.fork{stroke:#ac99ff}
 #legend span:nth-child(3):before{border-top:2px solid #ac99ff}
 #world svg{position:absolute;overflow:visible;pointer-events:none}

@@ -33,7 +33,7 @@ test('a waiting session opens a brief and records its visit', async () => {
   const view = await mount(panel, { host })
   await view.press({ text: 'Details' })
   assert.deepEqual(actions, ['visit'])
-  assert.ok(view.find({ text: 'Ready for review' }))
+  assert.ok(view.findAll({ type: 'Markdown' }).some((x) => x.props.content === 'Ready for review'))
   await view.press({ text: 'Pin' })
   assert.deepEqual(actions, ['visit', 'pin'])
   assert.deepEqual(view.errors, [])
@@ -1024,5 +1024,115 @@ test('the first live Working order wins over stale cached timestamps on panel en
     view.findAll({ type: 'ListItem' }).map((i) => i.label),
     ['Later', 'Earlier'],
   )
+  await view.unmount()
+})
+
+test('a native fork opens the branching reply by ID, even when later replies exist', async () => {
+  const parent = {
+    id: 'orca:source',
+    title: 'Main',
+    project: 'Demo',
+    workspace: 'main',
+    workspaceId: 'w',
+    agent: 'codex',
+    state: 'done' as const,
+    updatedAt: 1,
+    last: 'Later tangent',
+  }
+  const child = {
+    ...parent,
+    id: 'orca:child',
+    title: 'Video',
+    forkParentId: parent.id,
+    forkItemId: 'story',
+  }
+  const trail = {
+    pins: [],
+    visits: [],
+    links: [{ parent: parent.id, child: child.id, fork: true }],
+  }
+  const calls: string[] = []
+  const view = await mount(panel, {
+    host: mockHost({
+      requests: {
+        'trails.list': () => ({ sessions: [child, parent], warnings: [], trail }),
+        'trails.edit': () => trail,
+        'trails.brief': () => ({ insights: [] }),
+        'trails.response': ({ id, itemId }) => {
+          calls.push(id + '/' + itemId)
+          return { text: 'Approved story arc', limited: false }
+        },
+      },
+    }),
+  })
+  await view.press(view.findAll({ text: 'Details' })[0])
+  await view.press({ text: 'Read fork point' })
+  assert.deepEqual(calls, ['orca:source/story'])
+  assert.ok(
+    view.findAll({ type: 'Markdown' }).some((x) => x.props.content === 'Approved story arc'),
+  )
+  await view.unmount()
+})
+test('named replies in Now can be read and renamed without marking the latest reply read', async () => {
+  const trail = {
+    pins: [],
+    links: [],
+    visits: [],
+    marks: {
+      'orca:root': { bookmarks: [{ itemId: 'specific', name: 'Video review', savedAt: 123 }] },
+    },
+  }
+  const session = {
+    id: 'orca:root',
+    title: 'Main',
+    originalTitle: 'Earlier title',
+    project: 'Demo',
+    workspace: 'main',
+    workspaceId: 'w',
+    agent: 'codex',
+    state: 'done' as const,
+    updatedAt: 1,
+    last: 'New work',
+  }
+  const calls: string[] = []
+  const view = await mount(panel, {
+    host: mockHost({
+      requests: {
+        'trails.list': () => ({ sessions: [session], trail, warnings: [] }),
+        'trails.response': ({ itemId }) => ({
+          text: 'Reading ' + itemId,
+          limited: false,
+          previous: 'earlier',
+          next: 'later',
+          findText: 'A phrase unique to this reply',
+        }),
+        'trails.open': ({ id, resume }) => {
+          assert.ok(!resume)
+          calls.push(id)
+          return { opened: true }
+        },
+        'trails.edit': (c) => {
+          calls.push(c.action + ' ' + c.itemId + ' ' + c.name)
+          return trail
+        },
+      },
+    }),
+  })
+  await view.press({ label: 'Video review' })
+  assert.ok(view.findAll({ type: 'Markdown' }).some((x) => x.props.content === 'Reading specific'))
+  assert.equal(view.find({ label: 'Find in chat' })?.props.value, 'A phrase unique to this reply')
+  assert.ok(view.find({ text: '“Main” or “Earlier title”' }))
+  await view.press({ text: 'Previous reply' })
+  assert.equal(view.find({ type: 'Markdown' })?.props.content, 'Reading earlier')
+  await view.press({ text: 'Next reply' })
+  assert.equal(view.find({ type: 'Markdown' })?.props.content, 'Reading later')
+  await view.press({ text: 'Back to bookmark' })
+  assert.equal(view.find({ type: 'Markdown' })?.props.content, 'Reading specific')
+  assert.deepEqual(calls, [])
+  await view.press({ text: 'Open workspace' })
+  assert.deepEqual(calls.splice(0), ['orca:root'])
+  await view.type({ label: 'Bookmark name' }, 'Story arc', { replace: true })
+  await view.press({ text: 'Save bookmark' })
+  assert.deepEqual(calls, ['bookmark specific Story arc'])
   await view.unmount()
 })

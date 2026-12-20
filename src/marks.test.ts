@@ -154,3 +154,55 @@ test('observed pane changes send only the visit, excluding private notes', async
   assert.ok(!JSON.stringify(event).includes('Private text'))
   await worker.deactivate()
 })
+test('two named responses in one project survive a later visit and can be renamed or removed independently', async () => {
+  const host = mockHost()
+  const { worker } = await start(host)
+  for (const itemId of ['review', 'tangent'])
+    await worker.request('trails.edit', { action: 'bookmark', id: 'root', itemId, name: itemId })
+  await worker.request('trails.edit', {
+    action: 'bookmark',
+    id: 'root',
+    itemId: 'review',
+    name: 'Continue production',
+  })
+  await worker.request('trails.edit', { action: 'visit', id: 'branch' })
+  await worker.deactivate()
+  const restored = await start(host, [])
+  const marks = restored.data.trail.marks?.root.bookmarks!
+  assert.deepEqual(
+    marks.map((m) => m.name),
+    ['Continue production', 'tangent'],
+  )
+  const updated = await restored.worker.request('trails.edit', {
+    action: 'forget',
+    id: 'root',
+    itemId: 'tangent',
+  })
+  assert.deepEqual(
+    updated.marks!.root.bookmarks!.map((m) => m.itemId),
+    ['review'],
+  )
+  assert.ok(!JSON.stringify(host.data().storage).includes('Private reply'))
+  await restored.worker.deactivate()
+})
+test('bookmarked chat keeps its verified journal identity when only archive metadata is loaded', async () => {
+  const host = mockHost()
+  const history = { ...rows[0], state: 'history' as const, nativeId: 'provider' }
+  const first = await start(host, [
+    { ...history, id: 'orca:live', orcaId: 'live', mergedId: 'root', state: 'done' },
+  ])
+  await first.worker.request('trails.edit', {
+    action: 'bookmark',
+    id: 'orca:live',
+    itemId: 'item',
+    name: 'Story',
+  })
+  await first.worker.deactivate()
+  for (let n = 0; n < 2; n++) {
+    const next = await start(host, [history])
+    assert.equal(next.data.sessions[0].orcaId, 'live')
+    assert.equal(next.data.trail.marks?.root.bookmarks?.[0].name, 'Story')
+    await next.worker.request('trails.edit', { id: 'root', action: 'visit' })
+    await next.worker.deactivate()
+  }
+})

@@ -28,7 +28,20 @@ export function markSession(
     else delete marks[key]
   }
   const current = { ...marks[id] }
-  if (action === 'star') {
+  if (action === 'bookmark' || action === 'forget') {
+    const itemId = change.itemId
+    if (!itemId || itemId.length > 512 || /[\p{Cc}]/u.test(itemId))
+      throw Error('Select a response first.')
+    const others = (current.bookmarks ?? []).filter((b) => b.itemId !== itemId)
+    if (action === 'bookmark') {
+      const name = change.name?.trim()
+      if (!name || name.length > 100 || /[\p{Cc}]/u.test(name))
+        throw Error('Use a one-line name up to 100 characters.')
+      others.unshift({ itemId, name, savedAt: Date.now() })
+    }
+    if (others.length) current.bookmarks = others
+    else delete current.bookmarks
+  } else if (action === 'star') {
     if (current.star) delete current.star
     else current.star = true
   } else if (action === 'resume') {
@@ -64,9 +77,15 @@ export function markSession(
   return { ...trail, marks }
 }
 export function markText(mark?: Mark) {
-  return [mark?.note, ...(mark?.tags ?? []).map((t) => '#' + t)].join(' ')
+  return [
+    mark?.note,
+    ...(mark?.bookmarks ?? []).map((b) => b.name),
+    ...(mark?.tags ?? []).map((t) => '#' + t),
+  ].join(' ')
 }
 
 export function marker(mark?: Mark) {
-  return (mark?.resume ? '⚑ ' : '') + (mark?.star ? '★ ' : '')
+  return (
+    (mark?.resume ? '⚑ ' : '') + (mark?.star ? '★ ' : '') + (mark?.bookmarks?.length ? '◆ ' : '')
+  )
 }

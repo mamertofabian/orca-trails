@@ -7,7 +7,7 @@ import type { Session } from './protocol'
 
 type Workspace = HostResult<'workspace.list'>['workspaces'][number]
 type History = HostResult<'agent.listSessions'>['sessions'][number]
-type Mapping = { id: string; agent: string; nativeId: string; parent?: string }
+type Mapping = { id: string; agent: string; nativeId: string; parent?: string; itemId?: string }
 type Live = {
   kind?: 'chat' | 'terminal'
   hostId?: string
@@ -57,7 +57,7 @@ async function mappings(live: Live[], history: History[]): Promise<Mapping[]> {
   try {
     const rows = db
       .prepare(
-        `SELECT session_id AS id, json_extract(record_json,'$.provider') AS agent, adopted_native_id AS nativeId, json_extract(record_json,'$.forkedFrom.sessionId') AS parent
+        `SELECT session_id AS id, json_extract(record_json,'$.provider') AS agent, adopted_native_id AS nativeId, json_extract(record_json,'$.forkedFrom.sessionId') AS parent, json_extract(record_json,'$.forkedFrom.itemId') AS itemId
  FROM agent_session_records WHERE json_extract(record_json,'$.location.executionHostId')='local'
  AND adopted_native_id IS NOT NULL AND (session_id IN (${ids.map(() => '?').join(',')}) OR adopted_native_id IN (${nativeIds.map(() => '?').join(',')}))`,
       )
@@ -165,11 +165,16 @@ export function assemble(
     return unique.get('orca:' + m.id) ?? (uniqueOwners.get(key) === 1 ? unique.get(key) : undefined)
   }
   for (const fork of verified) {
+    const owner = resolve(fork)
+    if (owner) owner.orcaId = fork.id
     const source = fork.parent && records.get(fork.parent)
     if (!source || fork.agent !== source.agent) continue
     const child = resolve(fork),
       parent = resolve(source)
-    if (child && parent && parent !== child) child.forkParentId = parent.id
+    if (child && parent && parent !== child) {
+      child.forkParentId = parent.id
+      if (typeof fork.itemId === 'string' && fork.itemId) child.forkItemId = fork.itemId
+    }
   }
   return [...unique.values()]
 }

@@ -17,11 +17,29 @@ export type Session = {
   last: string
   archived?: boolean
   paneKey?: string
+  orcaId?: string
+  forkItemId?: string
   forkParentId?: string
   terminalId?: string
   nativeId?: string
 }
-export type Mark = { star?: true; resume?: true; tags?: string[]; note?: string }
+export type Reply = {
+  text: string
+  limited: boolean
+  at?: number
+  previous?: string
+  next?: string
+  findText?: string
+}
+export type ResponseRef = { itemId: string; at?: number; preview: string }
+export type Bookmark = { itemId: string; name: string; savedAt: number }
+export type Mark = {
+  bookmarks?: Bookmark[]
+  star?: true
+  resume?: true
+  tags?: string[]
+  note?: string
+}
 export type Trail = {
   marks?: Record<string, Mark>
   readAt?: Record<string, number>
@@ -39,6 +57,7 @@ export type Insight = {
   date: string
 }
 export type Destination = {
+  itemId?: string
   target: 'graph' | 'details' | 'now' | 'find' | 'visits' | 'tools' | 'outline' | 'link'
   id: string
 }
@@ -56,8 +75,21 @@ export type Snapshot = {
 }
 export type Naming = { enabled: boolean; remaining: number; running: boolean; issue: string }
 export type Change = {
-  action: 'star' | 'resume' | 'annotate' | 'merge' | 'link' | 'unlink' | 'visit' | 'pin' | 'dismiss'
+  action:
+    | 'bookmark'
+    | 'forget'
+    | 'star'
+    | 'resume'
+    | 'annotate'
+    | 'merge'
+    | 'link'
+    | 'unlink'
+    | 'visit'
+    | 'pin'
+    | 'dismiss'
   id: string
+  itemId?: string
+  name?: string
   parent?: string
   note?: string
   tags?: string[]
@@ -68,6 +100,14 @@ declare module 'orca' {
     'trails.destination': { panel: string }
   }
   interface PluginRequests {
+    'trails.responses': {
+      input: { id: string; before?: number }
+      output: { items: ResponseRef[]; before?: number }
+    }
+    'trails.response': {
+      input: { id: string; itemId: string }
+      output: Reply
+    }
     'trails.conversation': {
       input: { id: string }
       output: { messages: { role: string; text: string }[]; limited: boolean }

@@ -1,3 +1,4 @@
+import { replyMarkdown } from './reply-render'
 import {
   atom,
   read,
@@ -27,6 +28,13 @@ import {
 import type { Snapshot, Change, Insight, Session } from './protocol'
 import { center, sessionMap, seedMap } from './map'
 import { daily, gitPanel } from './briefing-panel'
+import {
+  bookmarkList,
+  responseTools,
+  responseReader,
+  openReader,
+  closeReader,
+} from './response-panel'
 import { titlePump } from './backfill'
 import { groupRuns, workingOrder, type WorkingOrder } from './groups'
 import { header, toolsLabel } from './header'
@@ -109,7 +117,7 @@ function conversationView(s: Session) {
               .reverse()
               .map((m) => (
                 <Card title={m.role === 'user' ? 'You' : 'Agent'}>
-                  <Text size="sm">{m.text}</Text>
+                  {m.role === 'user' ? <Text size="sm">{m.text}</Text> : replyMarkdown(m.text)}
                 </Card>
               ))}
           </Box>
@@ -449,7 +457,10 @@ async function loadSnapshot(signal: AbortSignal, preferCache: boolean) {
         }
         navigate(tabs[dest.target])
         set(showTools, dest.target === 'tools')
-        if (dest.target === 'details') await choose(dest.id)
+        if (dest.target === 'details') {
+          if (dest.itemId) await openReader(dest.id, dest.itemId)
+          else await choose(dest.id)
+        }
         if (dest.target === 'link') linkFrom(dest.id)
       }
       return next.revalidate
@@ -507,6 +518,7 @@ async function edit(change: Change) {
   }
 }
 function navigate(tab: string) {
+  closeReader()
   resetSearch()
   set(notice, '')
   set(conversation, null)
@@ -525,6 +537,7 @@ function includeArchiveHit(id: string) {
   }
 }
 async function choose(id: string) {
+  closeReader()
   set(error, '')
   includeArchiveHit(id)
   const data = read(snapshot)
@@ -609,6 +622,7 @@ function brief(s: Session, data: Snapshot) {
       <Heading>{s.title}</Heading>
       {annotations(s, data, edit, choose)}
 
+      {responseTools(s, data)}
       {conversationView(s)}
       {titleControls(s)}
       <Row wrap>
@@ -675,11 +689,7 @@ function brief(s: Session, data: Snapshot) {
           Uses available dialogue, replies and matching Insights. Coverage appears with the summary.
         </Text>
       </Stack>
-      {s.last && (
-        <Card title="Last reply">
-          <Text>{s.last}</Text>
-        </Card>
-      )}
+      {s.last && <Card title="Last reply">{replyMarkdown(s.last)}</Card>}
       <Separator />
       <Heading level={3}>Connections</Heading>
       {parents.map((edge) => (
@@ -713,7 +723,7 @@ function brief(s: Session, data: Snapshot) {
         insights.map((n) => (
           <Collapsible title={n.title} description={stamp(n.date)}>
             <Text weight="medium">{n.prompt}</Text>
-            <Text>{n.summary}</Text>
+            {replyMarkdown(n.summary)}
             <Text muted>{n.tags.join(' · ')}</Text>
           </Collapsible>
         ))
@@ -1025,6 +1035,7 @@ function overview(data: Snapshot) {
             </Stack>
           ) : (
             <Stack gap="md">
+              {bookmarkList(data, matches)}
               {returnPoints(data, matches, choose, q ? '' : read(project))}
               {!q && !read(project) && daily(data, choose)}
               {rows(
@@ -1207,7 +1218,8 @@ export default function Panel() {
           </Button>
         </Card>
       )}
-      {data && (current ? brief(current, data) : overview(data))}
+      {data &&
+        (responseReader(data, edit, choose) ?? (current ? brief(current, data) : overview(data)))}
     </Stack>
   )
 }

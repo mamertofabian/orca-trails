@@ -106,7 +106,7 @@ async function edit(change: Change) {
 }
 function select(id: string, recenter = false) {
   selected = id
-  for (const b of Array.from(world.querySelectorAll('button')))
+  for (const b of Array.from(world.querySelectorAll<HTMLButtonElement>('button.node')))
     b.setAttribute('aria-pressed', String(b.dataset.id === id))
   const s = data.sessions.find((s) => s.id === id)
   info.replaceChildren()
@@ -129,6 +129,13 @@ function select(id: string, recenter = false) {
   text('strong', marker(mark) + s.title)
   if (mark?.tags?.length) text('small', mark.tags.map((t) => '#' + t).join('  '))
   if (mark?.note) text('div', mark.note.slice(0, 220) + (mark.note.length > 220 ? '…' : ''))
+  for (const saved of mark?.bookmarks ?? []) {
+    button(
+      '◆ ' + saved.name,
+      () => orca.plugin.request('trails.navigate', { target: 'details', id, itemId: saved.itemId }),
+      info,
+    )
+  }
   const group = runs.groups.get(id)
   if (group) {
     const controls = text('div', '')
@@ -194,6 +201,15 @@ function select(id: string, recenter = false) {
       () => select(parent, true),
       controls,
     )
+    if (edge.fork && s.forkItemId) {
+      const point = s.forkItemId
+      button(
+        'Read fork point',
+        () =>
+          orca.plugin.request('trails.navigate', { target: 'details', id: parent, itemId: point }),
+        controls,
+      )
+    }
     if (edge.reason) {
       button('Accept', () => edit({ action: 'merge', id, parent }), controls)
       button('Dismiss', () => edit({ action: 'dismiss', id, parent }), controls)
@@ -262,7 +278,24 @@ function draw() {
       `M${x},${y} C${x},${y + 33} ${u},${v - 33} ${u},${v - 3} M${u - 4},${v - 9} l4,6 4,-6`,
     )
     if (edge.reason) path.setAttribute('class', 'guess')
-    if (edge.fork) path.setAttribute('class', 'fork')
+    if (edge.fork) {
+      path.setAttribute('class', 'fork')
+      const point = b.session.forkItemId
+      if (point) {
+        const mark = data.trail.marks?.[edge.parent]?.bookmarks?.find((x) => x.itemId === point)
+        const label = text('button', mark?.name ?? 'Fork point', world)
+        label.className = 'fork-point'
+        label.title = mark?.name ?? 'Read the exact response where this chat forked'
+        label.style.left = (x + 3 * u) / 4 + 'px'
+        label.style.top = v - 24 + 'px'
+        label.onclick = (e) => {
+          if (!moved || !e.detail)
+            void orca.plugin
+              .request('trails.navigate', { target: 'details', id: edge.parent, itemId: point })
+              .catch(report)
+        }
+      }
+    }
     svg.append(path)
   }
   for (const { session: s, x, y } of nodes) {

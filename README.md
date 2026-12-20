@@ -117,6 +117,18 @@ Both **Outline** pickers show the local date and time of the last update before 
 
 Saved marks stay in local plugin storage. They follow verified session identities, survive history rollover and respect exclusions. Trails does not append notes or tags to AI prompts or copy them to child sessions. The explicit AI search actions still send the search phrase you type to their local models.
 
+## Save a particular reply
+
+Open **Details → Browse responses** on a verified local Orca chat. Select an assistant reply, give it a short name, then choose **Save bookmark**. Use **Older responses** to move past the most recent page. Open the saved response again to rename it or remove the bookmark.
+
+**Now → Saved responses** keeps multiple independent points in a project or even in a single conversation. Search the names in Find or Map. Opening an older reply in Trails leaves the current Orca chat, latest message and project return point alone. The reader displays up to 120,000 characters and reports truncation.
+
+Bookmarks open the exact reply in Trails using Orca’s Markdown renderer. Use **Previous reply**, **Next reply**, and **Back to bookmark** to browse nearby replies. Orca’s plugin interface cannot scroll the native chat tab to a message. When **Find in chat** appears, copy the suggested passage, choose **Open workspace** if needed, select the original chat and paste into Ctrl+F (⌘F on Mac). Trails checks the passage against other stored messages in this chat. Orca may need older messages loaded before search can find them.
+
+On a verified native fork, select **Read fork point** in the child’s Details or click the label on the violet Map edge. The label uses your bookmark name when available. The reader links back to the forked session. A session-level link can still exist without an exact response if Orca lacks that metadata.
+
+These controls use Orca's local chat journal. Terminal transcripts and history entries without a verified chat mapping still support session stars, notes and return points. A bookmark stores only a reference and its label. Removing the underlying chat history can make it unavailable.
+
 ## Follow a thread
 
 1. Open **Now** to see sessions grouped by attention, work in progress and completion. The project badge and branch appear above each session. Details shows a distinct workspace name when available. Select a row or its folder button to open the workspace. This also works in Pinned, Find and recent session visits. **Details** opens the brief with the latest reply, pins and chat actions. Rows without a known workspace open Details. In the continuation picker, selecting a row creates a link. Orca terminal status events trigger refreshes while visible. Use **Refresh** after changing native chats or returning to the panel.
