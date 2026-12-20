@@ -1,8 +1,10 @@
 # Trails for Orca
 
+[![Trails for Orca. A glowing turquoise mountain path forks toward two summit flags.](marketplace/cover.webp)](https://orca.dev/plugins/mamertofabian/orca-trails)
+
 A sidebar for following work across Orca projects and keeping the connections between independent conversations. Built for Orca 1.4.314 on Linux. The sidebar bundle is included, so installation needs no build step. Summaries, automatic titles and semantic search use an optional local model.
 
-[Privacy and permissions](PRIVACY.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [MIT license](LICENSE)
+[Install](#install-on-macos-or-linux) · [Screenshots](#screenshots) · [Privacy and permissions](PRIVACY.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [MIT license](LICENSE)
 
 ## Install on macOS or Linux
 
@@ -62,6 +64,26 @@ orca plugin install .
 Approve the exact fingerprint if you trust the source. The folder installation uses `local.session-trails`. To update, replace the source in the same folder and run `orca plugin update local.session-trails`. For live development, use the [development workflow](#development) instead.
 
 The sidebar, graph, notes, stars and ordinary filtering work without a model. Each machine has its own session history and plugin data. An installation under a new plugin key starts with separate storage.
+
+## Screenshots
+
+### Now
+
+See which sessions need your attention across projects.
+
+![The Now tab shows saved responses, two sessions awaiting input and two active agents across the sample Atlas and Beacon projects.](marketplace/now.webp)
+
+### Map
+
+Zoom and pan through linked sessions and open a bookmarked fork point.
+
+![The Atlas session map branches from an offline map plan into tile caching and storage limits. Both branches connect to an offline test.](marketplace/map.webp)
+
+### Bookmarks
+
+Revisit a saved reply and browse the conversation around it.
+
+![The Cache policy bookmark opens a Markdown reply about offline maps with previous and next reply buttons and a Find in chat phrase.](marketplace/bookmark.webp)
 
 ## Optional local AI on a MacBook
 
