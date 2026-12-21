@@ -1,3 +1,4 @@
+import { canResume } from './resume'
 import { assert, test, mockHost, mountWorker } from 'orca/testing'
 import { assemble, discover, resolveCli } from './sessions'
 
@@ -174,4 +175,11 @@ test('only live chat rows carry an Orca tab title for display', () => {
   assert.equal(open.orcaTabTitle, 'Current tab')
   assert.equal(terminal.orcaTabTitle, undefined)
   assert.equal(history.orcaTabTitle, undefined)
+})
+
+test('only closed history sessions offer Resume when a terminal has a separate history row', () => {
+  const [running] = assemble([ws], [{ ...past, running: true }], [])
+  const [closed] = assemble([ws], [past], [])
+  assert.equal(canResume(running), false)
+  assert.equal(canResume(closed), true)
 })

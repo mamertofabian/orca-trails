@@ -10,6 +10,7 @@ const update = createGraph(
   graphActions.navigate,
   graphActions.edit,
   graphActions.fail,
+  graphActions.resume,
   (root, id, data) => {
     const content = id && selectedAnnotations(id, data.trail.marks, 'map', graphActions.edit)
     render(content as unknown as ComponentChild, root)

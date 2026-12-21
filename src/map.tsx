@@ -183,6 +183,7 @@ export function sessionMap(
   choose: (id: string) => unknown,
   edit: (c: Change) => Promise<boolean>,
   link: (id: string) => void,
+  resumeButton: (s: Session) => ReturnType<typeof Button> | null,
 ) {
   const { sessions, trail } = data
   if (!sessions.length) return <Text>No sessions loaded.</Text>
@@ -305,6 +306,7 @@ export function sessionMap(
             <Button size="sm" onPress={() => choose(focus.id)}>
               Open brief
             </Button>
+            {resumeButton(focus)}
             <Button size="sm" variant="ghost" icon="branch" onPress={() => link(focus.id)}>
               Link continuation
             </Button>

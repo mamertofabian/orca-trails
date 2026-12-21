@@ -47,6 +47,15 @@ try {
       marks: { 1: { tags: ['Review later', 'Audio', 'Archived', 'Blocked'] }, 0: { bookmarks: [{ itemId: 'reply', name: 'Cache policy', savedAt: 1 }] } },
     }
     if (location.hash === '#grouped') delete trail.marks[1]
+    if (location.hash === '#resume') {
+      sessions.splice(0, 2)
+      Object.assign(sessions[0], { state: 'history', nativeId: 'demo' })
+      delete sessions[0].paneKey
+      trail.pins = ['2']
+      trail.visits = [{ id: '2', at: Date.now() }]
+      trail.marks = {}
+      trail.links = []
+    }
     if (location.hash === '#finished') {
       for (let i = 3; i < 9; i++) {
         sessions.push({ ...sessions[2], id: String(i), title: 'Finished ' + i, state: 'done' })
@@ -75,6 +84,7 @@ try {
           window.calls.push([name, input])
           if (name === 'trails.list')
             return { sessions, trail, activeId: '0', tools: ['codex', 'claude'], warnings: [] }
+          if (name === 'trails.open' && location.hash === '#resume') return { opened: true }
           if (name === 'trails.model') {
             if (input.url === 'https://offline.example') throw Error('Model offline')
             return { url: new URL(input.url).origin + '/v1/chat/completions',
@@ -529,6 +539,22 @@ try {
   assert.equal(await rowCount(), 3)
   await section('Finished').click()
   assert.equal(await rowCount(), 9)
+  assert.equal(await button('Resume').count(), 0)
+  await page.goto('about:blank')
+  await page.goto(new URL('../' + manifest.contributes.panels[0].entry + '#resume', import.meta.url).href)
+  await page.setViewportSize({ width: 320, height: 720 })
+  for (const tab of ['Now', 'Find', 'Visits', 'Outline', 'Map']) {
+    await click(tab)
+    if (tab === 'Map') await page.locator('.node[data-id="2"]').click()
+    const resume = button(['Map', 'Outline'].includes(tab) ? 'Resume in terminal' : 'Resume')
+    await resume.waitFor()
+    await checkWidth()
+    await resume.click()
+  }
+  assert.deepEqual(
+    await page.evaluate(() => window.calls.filter(([name]) => name === 'trails.open')),
+    Array(5).fill(['trails.open', { id: '2', resume: true }]),
+  )
   assert.deepEqual(errors, [])
   console.log('Sidebar navigation, inline annotations, filters, map, bookmarks and Markdown passed')
 } finally {

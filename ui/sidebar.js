@@ -257,6 +257,11 @@
     return n2.__v.__b - l3.__v.__b;
   }, H.__r = 0, f = Math.random().toString(8), c = "__d" + f, a = "__a" + f, s = /(PointerCapture)$|Capture$/i, h = 0, p = V(false), v = V(true), y = 0;
 
+  // ../src/resume.ts
+  function canResume(s3) {
+    return s3.state === "history" && !s3.archived && !s3.running && !!s3.workspaceId && !!s3.nativeId && (s3.agent === "claude" || s3.agent === "codex");
+  }
+
   // node_modules/preact/hooks/dist/hooks.module.js
   var t2;
   var r2;
@@ -3040,7 +3045,7 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
     const exact = stamp(session.updatedAt, now, true);
     return when === exact ? exact + " \xB7 " + title : recentDate.format(session.updatedAt) + " \xB7 " + title + " \xB7 " + when;
   }
-  function sessionMap(data, choose2, edit3, link) {
+  function sessionMap(data, choose2, edit3, link, resumeButton2) {
     const { sessions, trail } = data;
     if (!sessions.length) return /* @__PURE__ */ u3(Text, { children: "No sessions loaded." });
     const byId = new Map(sessions.map((s3) => [s3.id, s3]));
@@ -3144,6 +3149,7 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
           ] }),
           /* @__PURE__ */ u3(Row, { wrap: true, gap: "xs", children: [
             /* @__PURE__ */ u3(Button, { size: "sm", onPress: () => choose2(focus.id), children: "Open brief" }),
+            resumeButton2(focus),
             /* @__PURE__ */ u3(Button, { size: "sm", variant: "ghost", icon: "branch", onPress: () => link(focus.id), children: "Link continuation" })
           ] })
         ] }),
@@ -4211,6 +4217,7 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
     return JSON.stringify([read(view), read(selected), activeReply(), read(showTools), read(origin)]);
   }
   var graphActions = {
+    resume: resumeSession,
     edit: edit2,
     fail,
     navigate({ target, id, itemId }) {
@@ -4405,10 +4412,34 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
           return;
         includeArchiveHit(id);
         await edit2({ id, action: "visit" });
+        if (resume) await refresh();
       }
     } catch (e3) {
       fail(e3);
     }
+  }
+  var resuming = atom(false);
+  async function resumeSession(id) {
+    if (read(resuming)) return;
+    set(resuming, true);
+    try {
+      await open(id, true);
+    } finally {
+      set(resuming, false);
+    }
+  }
+  function resumeButton(s3, compact = false) {
+    if (!canResume(s3)) return null;
+    return /* @__PURE__ */ u3(
+      Button,
+      {
+        size: "sm",
+        disabled: read(resuming),
+        tooltip: "Resume in terminal \xB7 " + sessionLabel(s3).slice(0, 125),
+        onPress: () => resumeSession(s3.id),
+        children: compact ? "Resume" : "Resume in terminal"
+      }
+    );
   }
   function brief(s3, data) {
     const custom = data.modelUrl && data.modelUrl !== defaultModelUrl;
@@ -4450,7 +4481,7 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
             children: read(starting) ? "Opening\u2026" : "New related chat"
           }
         ),
-        !s3.archived && s3.state === "history" && s3.nativeId && ["claude", "codex"].includes(s3.agent) && /* @__PURE__ */ u3(Button, { size: "sm", onPress: () => open(s3.id, true), children: "Resume in terminal" })
+        resumeButton(s3)
       ] }),
       gitPanel(s3),
       /* @__PURE__ */ u3(Stack, { gap: "xs", children: [
@@ -4550,27 +4581,30 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
           ) }),
           !picking && !s3.workspaceId && /* @__PURE__ */ u3(Text, { size: "xs", muted: true, children: "Workspace unavailable" })
         ] }),
-        !picking && /* @__PURE__ */ u3(Box, { shrink: false, direction: "row", align: "center", gap: "none", children: [
-          s3.workspaceId && /* @__PURE__ */ u3(
-            IconButton,
-            {
-              size: "sm",
-              variant: "ghost",
-              label: "Open workspace",
-              icon: "folder",
-              onPress: () => open(s3.id)
-            }
-          ),
-          /* @__PURE__ */ u3(
-            Button,
-            {
-              size: "sm",
-              variant: "ghost",
-              tooltip: "Session details \xB7 " + sessionLabel(s3).slice(0, 125),
-              onPress: () => choose(s3.id),
-              children: "Details"
-            }
-          )
+        !picking && /* @__PURE__ */ u3(Box, { shrink: false, align: "end", gap: "none", children: [
+          /* @__PURE__ */ u3(Row, { gap: "none", children: [
+            s3.workspaceId && /* @__PURE__ */ u3(
+              IconButton,
+              {
+                size: "sm",
+                variant: "ghost",
+                label: "Open workspace",
+                icon: "folder",
+                onPress: () => open(s3.id)
+              }
+            ),
+            /* @__PURE__ */ u3(
+              Button,
+              {
+                size: "sm",
+                variant: "ghost",
+                tooltip: "Session details \xB7 " + sessionLabel(s3).slice(0, 125),
+                onPress: () => choose(s3.id),
+                children: "Details"
+              }
+            )
+          ] }),
+          resumeButton(s3, true)
         ] })
       ] })
     ] });
@@ -4655,7 +4689,18 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
     const q3 = read(query).toLowerCase().trim();
     const page2 = read(archive);
     const ranked = read(results);
-    const found = page2 ? page2.sessions.filter((s3) => s3.id !== link) : tab === "Find" && ranked ? ranked.map((id) => all.find((s3) => s3.id === id)).filter((s3) => s3 && s3.id !== link) : all.filter(
+    const refreshed = /* @__PURE__ */ new Map();
+    if (page2) {
+      for (const s3 of all) {
+        if (s3.archived) continue;
+        refreshed.set(s3.id, s3);
+        if (s3.mergedId) refreshed.set(s3.mergedId, s3);
+      }
+    }
+    const found = page2 ? page2.sessions.map((hit) => {
+      const current = refreshed.get(hit.id);
+      return current ? { ...current, searchSnippet: hit.searchSnippet } : hit;
+    }).filter((s3) => s3.id !== link) : tab === "Find" && ranked ? ranked.map((id) => all.find((s3) => s3.id === id)).filter((s3) => s3 && s3.id !== link) : all.filter(
       (s3) => s3.id !== link && (!read(project) || s3.project === read(project)) && [
         s3.title,
         s3.orcaTabTitle,
@@ -4694,7 +4739,7 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
           }
         )
       ] }) : null,
-      tab === "Outline" ? sessionMap(data, choose, edit2, linkFrom) : tab === "Visits" ? /* @__PURE__ */ u3(Stack, { children: [
+      tab === "Outline" ? sessionMap(data, choose, edit2, linkFrom, resumeButton) : tab === "Visits" ? /* @__PURE__ */ u3(Stack, { children: [
         /* @__PURE__ */ u3(Text, { muted: true, children: data.trail.visits.length ? "Sessions opened here and observed pane changes, newest first." : "Open a session in Trails to start your visit history." }),
         /* @__PURE__ */ u3(Heading, { level: 3, children: "Session visits" }),
         data.trail.visits.map((v4) => {
@@ -5070,7 +5115,7 @@ button:disabled{opacity:.55;cursor:default}
   }
 
   // ../src/graph.ts
-  function createGraph(root, navigate2, edit3, report3, renderAnnotations) {
+  function createGraph(root, navigate2, edit3, report3, resume, renderAnnotations) {
     root.classList.add("trails-graph");
     root.innerHTML = `
 <div class="graph-filters">
@@ -5225,6 +5270,7 @@ button:disabled{opacity:.55;cursor:default}
           row2,
           true
         );
+      if (canResume(s3)) button("Resume in terminal", () => resume(id), row2);
       button("Details", () => navigate2({ target: "details", id }), row2);
       button(mark?.star ? "\u2605 Unstar" : "\u2606 Star", () => edit3({ id, action: "star" }), row2);
       button(data.trail.pins.includes(id) ? "Unpin" : "Pin", () => edit3({ id, action: "pin" }), row2);
@@ -5510,6 +5556,7 @@ button:disabled{opacity:.55;cursor:default}
     graphActions.navigate,
     graphActions.edit,
     graphActions.fail,
+    graphActions.resume,
     (root, id, data) => {
       const content = id && selectedAnnotations(id, data.trail.marks, "map", graphActions.edit);
       R(content, root);

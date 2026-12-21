@@ -1,3 +1,4 @@
+import { canResume } from './resume'
 import { replyMarkdown } from './reply-render'
 import {
   atom,
@@ -586,6 +587,7 @@ export function screenKey() {
   return JSON.stringify([read(view), read(selected), activeReply(), read(showTools), read(origin)])
 }
 export const graphActions = {
+  resume: resumeSession,
   edit,
   fail,
   navigate({ target, id, itemId }: Destination) {
@@ -789,10 +791,34 @@ async function open(id: string, resume = false) {
         return
       includeArchiveHit(id)
       await edit({ id, action: 'visit' })
+      if (resume) await refresh()
     }
   } catch (e) {
     fail(e)
   }
+}
+const resuming = atom(false)
+async function resumeSession(id: string) {
+  if (read(resuming)) return
+  set(resuming, true)
+  try {
+    await open(id, true)
+  } finally {
+    set(resuming, false)
+  }
+}
+function resumeButton(s: Session, compact = false) {
+  if (!canResume(s)) return null
+  return (
+    <Button
+      size="sm"
+      disabled={read(resuming)}
+      tooltip={'Resume in terminal · ' + sessionLabel(s).slice(0, 125)}
+      onPress={() => resumeSession(s.id)}
+    >
+      {compact ? 'Resume' : 'Resume in terminal'}
+    </Button>
+  )
 }
 function brief(s: Session, data: Snapshot) {
   const custom = data.modelUrl && data.modelUrl !== defaultModelUrl
@@ -846,14 +872,7 @@ function brief(s: Session, data: Snapshot) {
               {read(starting) ? 'Opening…' : 'New related chat'}
             </Button>
           )}
-          {!s.archived &&
-            s.state === 'history' &&
-            s.nativeId &&
-            ['claude', 'codex'].includes(s.agent) && (
-              <Button size="sm" onPress={() => open(s.id, true)}>
-                Resume in terminal
-              </Button>
-            )}
+          {resumeButton(s)}
         </Row>
       )}
       {gitPanel(s)}
@@ -1011,24 +1030,27 @@ function sessionRow(s: Session, slot: string, visitedAt?: number) {
           )}
         </Box>
         {!picking && (
-          <Box shrink={false} direction="row" align="center" gap="none">
-            {s.workspaceId && (
-              <IconButton
+          <Box shrink={false} align="end" gap="none">
+            <Row gap="none">
+              {s.workspaceId && (
+                <IconButton
+                  size="sm"
+                  variant="ghost"
+                  label="Open workspace"
+                  icon="folder"
+                  onPress={() => open(s.id)}
+                />
+              )}
+              <Button
                 size="sm"
                 variant="ghost"
-                label="Open workspace"
-                icon="folder"
-                onPress={() => open(s.id)}
-              />
-            )}
-            <Button
-              size="sm"
-              variant="ghost"
-              tooltip={'Session details · ' + sessionLabel(s).slice(0, 125)}
-              onPress={() => choose(s.id)}
-            >
-              Details
-            </Button>
+                tooltip={'Session details · ' + sessionLabel(s).slice(0, 125)}
+                onPress={() => choose(s.id)}
+              >
+                Details
+              </Button>
+            </Row>
+            {resumeButton(s, true)}
           </Box>
         )}
       </Row>
@@ -1137,8 +1159,22 @@ function overview(data: Snapshot) {
   const q = read(query).toLowerCase().trim()
   const page = read(archive)
   const ranked = read(results)
+  // Keep archive snippets and ordering, but use live session state after a resume.
+  const refreshed = new Map<string, Session>()
+  if (page) {
+    for (const s of all) {
+      if (s.archived) continue
+      refreshed.set(s.id, s)
+      if (s.mergedId) refreshed.set(s.mergedId, s)
+    }
+  }
   const found = page
-    ? page.sessions.filter((s) => s.id !== link)
+    ? page.sessions
+        .map((hit) => {
+          const current = refreshed.get(hit.id)
+          return current ? { ...current, searchSnippet: hit.searchSnippet } : hit
+        })
+        .filter((s) => s.id !== link)
     : tab === 'Find' && ranked
       ? ranked.map((id) => all.find((s) => s.id === id)!).filter((s) => s && s.id !== link)
       : all.filter(
@@ -1188,7 +1224,7 @@ function overview(data: Snapshot) {
         </Callout>
       ) : null}
       {tab === 'Outline' ? (
-        sessionMap(data, choose, edit, linkFrom)
+        sessionMap(data, choose, edit, linkFrom, resumeButton)
       ) : tab === 'Visits' ? (
         <Stack>
           <Text muted>

@@ -17,6 +17,7 @@ export type Session = {
   state: 'working' | 'waiting' | 'done' | 'history'
   last: string
   archived?: boolean
+  running?: boolean
   paneKey?: string
   orcaId?: string
   forkItemId?: string

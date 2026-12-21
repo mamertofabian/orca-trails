@@ -1,3 +1,4 @@
+import { canResume } from './resume'
 import { marker, markText } from './marks'
 import { graphRuns } from './groups'
 import { layout, nodeHeight } from './layout'
@@ -12,6 +13,7 @@ export function createGraph(
   navigate: (destination: Destination) => unknown,
   edit: (change: Change) => Promise<boolean>,
   report: (err: unknown) => void,
+  resume: (id: string) => Promise<void>,
   renderAnnotations: (root: HTMLElement, id: string, data: Snapshot) => void,
 ) {
   root.classList.add('trails-graph')
@@ -177,6 +179,7 @@ export function createGraph(
         row,
         true,
       )
+    if (canResume(s)) button('Resume in terminal', () => resume(id), row)
     button('Details', () => navigate({ target: 'details', id }), row)
     button(mark?.star ? '★ Unstar' : '☆ Star', () => edit({ id, action: 'star' }), row)
     button(data.trail.pins.includes(id) ? 'Unpin' : 'Pin', () => edit({ id, action: 'pin' }), row)

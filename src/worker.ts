@@ -1,3 +1,4 @@
+import { canResume } from './resume'
 import type { OrcaWorkerApi } from 'orca/worker'
 import { searchArchive, restoreArchive } from './archive'
 import { focusSession, observedFocus, readConversation } from './focus'
@@ -326,7 +327,7 @@ export function register(
       // Keep labels for linked sessions that age out of Orca's history window.
       // Never retain last replies or replay stale terminal handles.
       const records = [...keep].map((k) => {
-        const { terminalId, last, state, searchSnippet, paneKey, canRename, orcaTabTitle, ...s } =
+        const { terminalId, last, state, running, searchSnippet, paneKey, canRename, orcaTabTitle, ...s } =
           find(k, true)
         return { ...s, archived: true, last: '', state: 'history' as const }
       })
@@ -455,13 +456,7 @@ export function register(
     const s = find(id)
     if (!s.workspaceId) throw new Error('Workspace unavailable')
     if (resume) {
-      if (
-        s.archived ||
-        !s.nativeId ||
-        s.state !== 'history' ||
-        (s.agent !== 'claude' && s.agent !== 'codex')
-      )
-        throw new Error('Cannot resume this session')
+      if (!canResume(s)) throw new Error('Cannot resume this session')
       if (cache) cache.at = -Infinity
       const result = await orca.host.call('agent.resume', {
         workspaceId: s.workspaceId,

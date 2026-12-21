@@ -1160,3 +1160,93 @@ test('pinning an archive-only match makes it available in Now without opening it
   assert.ok(view.find({ text: 'Unpin' }))
   await view.unmount()
 })
+
+test('Resume targets only eligible history rows and records a visit only after terminal focus', async () => {
+  const session = {
+    id: 'old',
+    title: 'Old session',
+    agent: 'codex',
+    state: 'history' as const,
+    nativeId: 'native',
+    workspaceId: 'w',
+    workspace: 'dev',
+    project: 'Project',
+    updatedAt: 5,
+    last: '',
+  }
+  const sessions: Snapshot['sessions'] = [
+    session,
+    { ...session, id: 'live', title: 'Finished tab', state: 'done' },
+    { ...session, id: 'running', title: 'Running terminal', running: true },
+    { ...session, id: 'saved', title: 'Saved', archived: true },
+    { ...session, id: 'unknown', title: 'Unknown', nativeId: '' },
+    { ...session, id: 'missing', title: 'Missing', workspaceId: null },
+    { ...session, id: 'other', title: 'Other', agent: 'other' },
+  ]
+  const trail = { pins: ['old'], links: [], visits: [{ id: 'old', at: 5 }] }
+  const calls: string[] = []
+  let opened = false
+  const view = await mount(panel, {
+    host: mockHost({
+      requests: {
+        'trails.list': () => ({ sessions, trail, warnings: [] }),
+        'trails.open': ({ id, resume }) => {
+          calls.push('open ' + id + ' ' + resume)
+          return { opened }
+        },
+        'trails.edit': ({ id, action }) => {
+          calls.push(action + ' ' + id)
+          return trail
+        },
+      },
+    }),
+  })
+  assert.deepEqual(view.errors, [])
+  assert.ok(view.find({ label: session.title }))
+  await view.press({ text: 'Resume' })
+  assert.ok(view.find({ text: /could not focus/ }))
+  assert.deepEqual(calls, ['open old true'])
+  opened = true
+  for (const tab of ['Find', 'Visits']) {
+    await view.press({ text: tab })
+    assert.equal(view.findAll({ text: 'Resume' }).length, 1)
+    await view.press({ text: 'Resume' })
+  }
+  assert.deepEqual(calls, [
+    'open old true',
+    'open old true',
+    'visit old',
+    'open old true',
+    'visit old',
+  ])
+  await view.unmount()
+})
+
+test('resuming an archive match discards the stale result when Orca reports it running', async () => {
+  const hit = {
+    id: 'older', title: 'Older demo', project: 'Film', workspace: 'dev', workspaceId: 'w',
+    agent: 'claude', nativeId: 'thread', updatedAt: 1, last: '', state: 'history' as const,
+  }
+  const trail = { pins: [], links: [], visits: [] }
+  let running = false
+  const view = await mount(panel, {
+    host: mockHost({
+      requests: {
+        'trails.list': () => ({ sessions: running ? [{ ...hit, running }] : [], trail, warnings: [] }),
+        'trails.archive': () => ({ sessions: [hit], warnings: [] }),
+        'trails.open': ({ resume }) => {
+          running = !!resume
+          return { opened: true }
+        },
+        'trails.edit': () => trail,
+      },
+    }),
+  })
+  await view.press({ text: 'Find' })
+  await view.type({ label: 'Search' }, 'demo')
+  await view.press({ text: 'Full history' })
+  await view.press({ text: 'Resume' })
+  assert.ok(view.find({ label: hit.title }))
+  assert.ok(!view.find({ text: 'Resume' }))
+  await view.unmount()
+})

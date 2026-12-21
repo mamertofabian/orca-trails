@@ -147,6 +147,7 @@ export function assemble(
       workspaceId: ws?.id ?? null,
       agent: row.agent,
       state: 'history',
+      running: row.running,
       updatedAt: row.updatedAt,
       last: '',
     })
