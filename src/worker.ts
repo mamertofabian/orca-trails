@@ -99,6 +99,7 @@ export function register(
       await orca.storage.set(key, [...next].sort())
       if (key === toolKey) excluded = next
       else hiddenProjects = next
+      reconcileFocus()
       return { saved: true }
     })
     pending = write.then(
@@ -166,6 +167,7 @@ export function register(
           'Some sessions are shown separately. Resolve conflicting links, notes or tags to merge them.',
         )
       }
+      reconcileFocus()
       await names.reconcile()
       cache = { at: now(), warnings: result.warnings, trail: resolved }
       return cache
@@ -180,6 +182,7 @@ export function register(
     return (inFlight ??= discoverOnce()
       .catch((e) => {
         cache = undefined
+        publishFocus()
         throw e
       })
       .finally(() => {
@@ -256,6 +259,7 @@ export function register(
     }
     const tools = [...new Set([...excluded, ...all.map(provider)])].sort()
     return {
+      activeId: active?.id ?? null,
       warnings: observationIssue ? [...current.warnings, observationIssue] : current.warnings,
       ...(input?.preferCache && now() - current.at >= cacheLifetimeMs ? { revalidate: true } : {}),
       tools,
@@ -459,6 +463,21 @@ export function register(
     }
     return focusSession(orca, s)
   })
+  // Focus is transient. The initial pane and losing focus aren't visits.
+  let active: Pick<Session, 'id' | 'paneKey'> | null = null
+  function publishFocus(row?: Session) {
+    const next = row?.paneKey && !row.archived && row.state !== 'history'
+      ? { id: row.id, paneKey: row.paneKey }
+      : null
+    if (next?.id !== active?.id) orca.panels.post('trails.focus', { id: next?.id ?? null })
+    active = next
+  }
+  function reconcileFocus() {
+    if (!active) return
+    const row = sessions.get(active.id)
+    if (!row || !visible(row) || row.paneKey !== active.paneKey || row.archived || row.state === 'history')
+      publishFocus()
+  }
   let previous: string | null | undefined
   let observing = false
   let observationIssue = ''
@@ -466,7 +485,13 @@ export function register(
     if (!cache || observing) return
     observing = true
     try {
-      const id = await readFocus([...sessions.values()].filter(visible))
+      const rows = [...sessions.values()].filter(visible)
+      const id = await readFocus(rows)
+      if (!cache) return
+      // A refresh or exclusion may have invalidated the match during the read.
+      const match = id ? sessions.get(id) : undefined
+      if (id && (!match || !rows.includes(match) || !visible(match))) return
+      publishFocus(match)
       observationIssue = ''
       if (previous !== undefined && id && id !== previous && cache.trail.visits[0]?.id !== id) {
         const trail = await apply({ action: 'visit', id })
@@ -474,6 +499,7 @@ export function register(
       }
       previous = id
     } catch {
+      publishFocus()
       observationIssue =
         'Automatic session visits unavailable. Trails will still record sessions opened here.'
     } finally {

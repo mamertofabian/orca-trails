@@ -56,6 +56,8 @@ import { stamp, sessionLabel } from './context'
 const snapshot = atom<Snapshot | null>(null)
 const error = atom('')
 const view = atom('Now')
+const activeId = atom<string | null>(null)
+let focusRevision = 0
 const order = atom<WorkingOrder | null>('working-order', null, { persist: 'plugin' })
 const held = atom('hold-working-order', false, { persist: 'plugin' })
 function orderWorking(data: Snapshot, reset = false) {
@@ -454,6 +456,7 @@ function refreshQueue(signal: AbortSignal) {
 }
 async function loadSnapshot(signal: AbortSignal, preferCache: boolean) {
   const before = revision
+  const focusBefore = focusRevision
   try {
     const next = await plugin.request('trails.list', { preferCache }, { signal })
     if (signal.aborted) return
@@ -472,6 +475,7 @@ async function loadSnapshot(signal: AbortSignal, preferCache: boolean) {
       if (read(project) && !next.sessions.some((s) => s.project === read(project))) set(project, '')
       // Only live data can start a new five-minute window.
       if (!next.revalidate) orderWorking(next)
+      if (focusBefore === focusRevision) set(activeId, next.activeId ?? null)
       set(snapshot, next)
       if (!next.revalidate) void pump()
       return next.revalidate
@@ -490,6 +494,10 @@ export function setup(ctx: PanelContext) {
     ctx.signal,
   )
   ctx.subscriptions.push(
+    plugin.on('trails.focus', ({ id }) => {
+      focusRevision++
+      set(activeId, id)
+    }),
     plugin.on('trails.observed', ({ id, at }) => {
       const data = read(snapshot)
       if (data && data.sessions.some((s) => s.id === id) && at > (data.trail.visits[0]?.at ?? 0)) {
@@ -748,13 +756,18 @@ function brief(s: Session, data: Snapshot) {
   )
 }
 const sessionRowProps = { gap: 'none', className: 'session-row' } as const
+function liveNow(s: Session) {
+  return read(view) === 'Now' && !s.archived && s.state !== 'history' && !!s.paneKey
+}
 function sessionRow(s: Session, slot: string, visitedAt?: number) {
   const picking = Boolean(read(origin))
   const mark = read(snapshot)?.trail.marks?.[s.id]
+  const live = liveNow(s)
+  const current = live && read(activeId) === s.id
   const description = [
     stamp(visitedAt ?? s.updatedAt),
     s.agent,
-    s.archived ? 'Saved' : s.state === 'history' ? 'History' : 'Open',
+    s.archived ? 'Saved' : s.state === 'history' ? 'History' : live ? '' : 'Open',
   ]
     .filter(Boolean)
     .join(' · ')
@@ -793,6 +806,8 @@ function sessionRow(s: Session, slot: string, visitedAt?: number) {
               }
               title={sessionLabel(s).slice(0, 125)}
               description={description}
+              current={current || undefined}
+              {...(live ? { sessionStatus: current ? 'Active' : 'Open' } : {})}
               onPress={() => (picking || !s.workspaceId ? choose(s.id) : open(s.id))}
             />
           </List>
@@ -858,7 +873,12 @@ function rows(title: string, entries: Session[], working = false) {
         group.sessions.length === 1 ? (
           sessionRow(group.sessions[0], title)
         ) : (
-          <Stack gap="none">
+          <Stack
+            gap="none"
+            {...(group.sessions.some((s) => liveNow(s) && s.id === read(activeId))
+              ? { className: 'active-runs' }
+              : {})}
+          >
             {locationRow(group.sessions[0])}
             <Collapsible
               title={group.sessions.length + ' runs · ' + group.label.slice(0, 95)}

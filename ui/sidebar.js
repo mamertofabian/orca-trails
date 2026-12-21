@@ -1898,7 +1898,7 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
         onClick: () => onPress?.(),
         children: [
           /* @__PURE__ */ u5(Icon, { name: icon }),
-          children
+          typeof children === "string" ? /* @__PURE__ */ u5("span", { children }) : children
         ]
       }
     );
@@ -1929,17 +1929,25 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
     icon,
     onPress,
     children,
-    disabled
+    disabled,
+    current,
+    sessionStatus
   }) {
     const content = /* @__PURE__ */ u5(S, { children: [
       /* @__PURE__ */ u5(Icon, { name: icon }),
       /* @__PURE__ */ u5("span", { class: "entry-copy", children: [
         title,
-        description && /* @__PURE__ */ u5("small", { children: description }),
+        description && /* @__PURE__ */ u5("small", { children: [
+          description,
+          sessionStatus && /* @__PURE__ */ u5(S, { children: [
+            " \xB7 ",
+            /* @__PURE__ */ u5("span", { class: "session-status", children: sessionStatus })
+          ] })
+        ] }),
         children
       ] })
     ] });
-    return onPress ? /* @__PURE__ */ u5("button", { class: "entry", disabled, onClick: () => onPress(), children: content }) : /* @__PURE__ */ u5("div", { class: "entry", children: content });
+    return onPress ? /* @__PURE__ */ u5("button", { class: "entry", "aria-current": current, disabled, onClick: () => onPress(), children: content }) : /* @__PURE__ */ u5("div", { class: "entry", children: content });
   }
   function field(p3) {
     return { "aria-label": p3.label, disabled: p3.disabled, value: p3.value ?? p3.defaultValue ?? "" };
@@ -3560,6 +3568,8 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
   var snapshot = atom(null);
   var error = atom("");
   var view = atom("Now");
+  var activeId = atom(null);
+  var focusRevision = 0;
   var order = atom("working-order", null, { persist: "plugin" });
   var held = atom("hold-working-order", false, { persist: "plugin" });
   function orderWorking(data, reset = false) {
@@ -3925,6 +3935,7 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
   }
   async function loadSnapshot(signal, preferCache) {
     const before = revision;
+    const focusBefore = focusRevision;
     try {
       const next = await plugin.request("trails.list", { preferCache }, { signal });
       if (signal.aborted) return;
@@ -3938,6 +3949,7 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
         }
         if (read(project) && !next.sessions.some((s3) => s3.project === read(project))) set(project, "");
         if (!next.revalidate) orderWorking(next);
+        if (focusBefore === focusRevision) set(activeId, next.activeId ?? null);
         set(snapshot, next);
         if (!next.revalidate) void pump();
         return next.revalidate;
@@ -3956,6 +3968,10 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
       ctx.signal
     );
     ctx.subscriptions.push(
+      plugin.on("trails.focus", ({ id }) => {
+        focusRevision++;
+        set(activeId, id);
+      }),
       plugin.on("trails.observed", ({ id, at }) => {
         const data = read(snapshot);
         if (data && data.sessions.some((s3) => s3.id === id) && at > (data.trail.visits[0]?.at ?? 0)) {
@@ -4159,13 +4175,18 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
     ] });
   }
   var sessionRowProps = { gap: "none", className: "session-row" };
+  function liveNow(s3) {
+    return read(view) === "Now" && !s3.archived && s3.state !== "history" && !!s3.paneKey;
+  }
   function sessionRow(s3, slot, visitedAt) {
     const picking = Boolean(read(origin));
     const mark = read(snapshot)?.trail.marks?.[s3.id];
+    const live = liveNow(s3);
+    const current = live && read(activeId) === s3.id;
     const description = [
       stamp(visitedAt ?? s3.updatedAt),
       s3.agent,
-      s3.archived ? "Saved" : s3.state === "history" ? "History" : "Open"
+      s3.archived ? "Saved" : s3.state === "history" ? "History" : live ? "" : "Open"
     ].filter(Boolean).join(" \xB7 ");
     return /* @__PURE__ */ u5(Stack, { ...sessionRowProps, children: [
       /* @__PURE__ */ u5(Row, { justify: "between", gap: "xs", children: [
@@ -4184,6 +4205,8 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
               icon: picking ? "link" : s3.state === "waiting" ? "bell" : s3.state === "working" ? "activity" : s3.state === "done" ? "check" : "file-text",
               title: sessionLabel(s3).slice(0, 125),
               description,
+              current: current || void 0,
+              ...live ? { sessionStatus: current ? "Active" : "Open" } : {},
               onPress: () => picking || !s3.workspaceId ? choose(s3.id) : open(s3.id)
             }
           ) }),
@@ -4237,20 +4260,27 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
         ] })
       ] }),
       groups.slice(0, count).map(
-        (group) => group.sessions.length === 1 ? sessionRow(group.sessions[0], title) : /* @__PURE__ */ u5(Stack, { gap: "none", children: [
-          locationRow(group.sessions[0]),
-          /* @__PURE__ */ u5(
-            Collapsible,
-            {
-              title: group.sessions.length + " runs \xB7 " + group.label.slice(0, 95),
-              description: group.sessions[0].agent + " \xB7 " + stamp(group.sessions[0].updatedAt),
-              children: /* @__PURE__ */ u5(Stack, { gap: "xs", children: [
-                group.sessions.slice(0, read(limit)).map((s3) => sessionRow(s3, title)),
-                group.sessions.length > read(limit) && /* @__PURE__ */ u5(Button, { variant: "ghost", onPress: () => set(limit, read(limit) + 25), children: "More runs" })
-              ] })
-            }
-          )
-        ] })
+        (group) => group.sessions.length === 1 ? sessionRow(group.sessions[0], title) : /* @__PURE__ */ u5(
+          Stack,
+          {
+            gap: "none",
+            ...group.sessions.some((s3) => liveNow(s3) && s3.id === read(activeId)) ? { className: "active-runs" } : {},
+            children: [
+              locationRow(group.sessions[0]),
+              /* @__PURE__ */ u5(
+                Collapsible,
+                {
+                  title: group.sessions.length + " runs \xB7 " + group.label.slice(0, 95),
+                  description: group.sessions[0].agent + " \xB7 " + stamp(group.sessions[0].updatedAt),
+                  children: /* @__PURE__ */ u5(Stack, { gap: "xs", children: [
+                    group.sessions.slice(0, read(limit)).map((s3) => sessionRow(s3, title)),
+                    group.sessions.length > read(limit) && /* @__PURE__ */ u5(Button, { variant: "ghost", onPress: () => set(limit, read(limit) + 25), children: "More runs" })
+                  ] })
+                }
+              )
+            ]
+          }
+        )
       ),
       groups.length > count && /* @__PURE__ */ u5(Button, { variant: "ghost", onPress: () => set(limit, read(limit) + 25), children: "Show more" })
     ] });

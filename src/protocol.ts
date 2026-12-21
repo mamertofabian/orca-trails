@@ -63,6 +63,7 @@ export type Destination = {
   id: string
 }
 export type Snapshot = {
+  activeId?: string | null
   revalidate?: boolean
   projects?: string[]
   hiddenProjects?: string[]
@@ -96,6 +97,7 @@ export type Change = {
 }
 declare module 'orca' {
   interface PluginPanelEvents {
+    'trails.focus': { id: string | null }
     'trails.observed': { id: string; at: number }
   }
   interface PluginRequests {

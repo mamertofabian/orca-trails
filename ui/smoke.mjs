@@ -22,6 +22,7 @@ try {
     const sessions = ['Plan offline downloads', 'Cache tiles', 'Design the guide'].map(
       (title, i) => ({
         id: String(i),
+        paneKey: 'structured-agent-session-' + i + ':group',
         agent: i === 2 ? 'claude' : 'codex',
         title,
         titleSource: 'automatic',
@@ -36,6 +37,9 @@ try {
         forkItemId: i === 1 ? 'reply' : undefined,
       }),
     )
+    if (location.hash === '#grouped') {
+      sessions.push({ ...sessions[1], id: '3', paneKey: 'tab:leaf', title: 'Second run', originalTitle: sessions[1].title })
+    }
     const trail = {
       visits: [{ id: '0', at: Date.now() }],
       links: [{ parent: '0', child: '1', fork: true }],
@@ -43,7 +47,10 @@ try {
       marks: { 0: { bookmarks: [{ itemId: 'reply', name: 'Cache policy', savedAt: 1 }] } },
     }
     window.calls = []
-    const on = () => ({ dispose() {} })
+    const on = (event, handler) => {
+      if (event === 'trails.focus') window.focusSession = (id) => handler({ id })
+      return { dispose() {} }
+    }
     window.orca = {
       on,
       storage: { get: async () => null, set: async () => {} },
@@ -52,7 +59,7 @@ try {
         async request(name, input) {
           window.calls.push([name, input])
           if (name === 'trails.list')
-            return { sessions, trail, tools: ['codex', 'claude'], warnings: [] }
+            return { sessions, trail, activeId: '0', tools: ['codex', 'claude'], warnings: [] }
           if (name === 'trails.edit') {
             if (input.action === 'annotate') {
               if (!input.tags.length && !input.note && window.rejectClear) {
@@ -97,6 +104,33 @@ try {
   const checkTitle = async () => assert.ok(await page.getByText(combined).first().isVisible())
   await checkTitle()
   assert.equal(await page.getByText('Cache tiles — Cache tiles').count(), 0)
+  const active = page.locator('.session-row [aria-current="true"]')
+  const positions = () => page.locator('.session-row').evaluateAll((rows) =>
+    rows.map((row) => row.getBoundingClientRect().top),
+  )
+  const checkTint = async (element) => {
+    const style = await element.evaluate((el) => {
+      const { backgroundColor, boxShadow } = getComputedStyle(el)
+      const outer = el.getBoundingClientRect()
+      const inner = el.firstElementChild.getBoundingClientRect()
+      const insets = [inner.left - outer.left, outer.right - inner.right]
+      return { backgroundColor, boxShadow, insets }
+    })
+    assert.notEqual(style.backgroundColor, 'rgba(0, 0, 0, 0)')
+    assert.equal(style.boxShadow, 'none')
+    assert.deepEqual(style.insets, [4, 4])
+  }
+  const before = await positions()
+  assert.equal(await active.count(), 1)
+  assert.ok((await active.innerText()).includes(combined))
+  await checkTint(page.locator('.session-row').filter({ has: page.locator('[aria-current="true"]') }))
+  await page.evaluate(() => window.focusSession('1'))
+  assert.equal(await active.count(), 1)
+  assert.match(await active.innerText(), /Cache tiles[\s\S]*Active/)
+  assert.deepEqual(await positions(), before)
+  await page.evaluate(() => window.focusSession(null))
+  assert.equal(await active.count(), 0)
+  assert.deepEqual(await positions(), before)
   const tags = page.getByLabel('Tags', { exact: true })
   const note = page.getByLabel('Note', { exact: true })
   const focused = async (field) =>
@@ -131,6 +165,21 @@ try {
   await tags.press('Escape')
   await editFirst('Edit note')
   await focused(note)
+  // Changing only hidden lines must leave the rendered preview identical.
+  const preview = page.locator('.session-row .annotation-previews button[title="Edit note"]').first()
+  async function previewNote(value) {
+    await note.fill(value)
+    await note.press('Control+Enter')
+    await page.mouse.move(0, 0)
+    const pixels = await preview.screenshot()
+    await preview.click()
+    assert.equal(await note.inputValue(), value)
+    return pixels
+  }
+  const multiline = (second) => 'Remember\n' + second + '\nA longer line to keep both previews the same width'
+  const firstPreview = await previewNote(multiline('MMMMMMMMMMMMMMMM'))
+  const secondPreview = await previewNote(multiline('________________'))
+  assert.ok(firstPreview.equals(secondPreview), 'Second line leaked into the note preview')
   await note.fill('Remember')
   await note.press('Enter')
   await note.press('Control+Enter')
@@ -291,6 +340,18 @@ try {
     itemId: 'reply',
   })
   assert.equal(await page.locator('#failure').textContent(), '')
+  await page.goto('about:blank')
+  await page.goto(new URL('../' + manifest.contributes.panels[0].entry + '#grouped', import.meta.url).href)
+  const group = page.getByRole('button', { name: /2 runs · Cache tiles/ })
+  await group.waitFor()
+  await page.evaluate(() => window.focusSession('3'))
+  assert.equal(await group.getAttribute('aria-expanded'), 'false')
+  await checkTint(page.locator('.active-runs > .disclosure'))
+  await group.click()
+  assert.match(await active.innerText(), /Second run/)
+  await page.evaluate(() => window.focusSession('1'))
+  assert.equal(await group.getAttribute('aria-expanded'), 'true')
+  assert.match(await active.innerText(), /Cache tiles/)
   assert.deepEqual(errors, [])
   console.log('Sidebar navigation, inline annotations, filters, map, bookmarks and Markdown passed')
 } finally {

@@ -365,6 +365,68 @@ test('verified forks can be hidden independently from a second explicit parent',
   await worker.deactivate()
 })
 
+test('focus is available on first observation and reconnect, then clears on failure or exclusion', async () => {
+  const live = sessions.map((s) => ({ ...s, paneKey: s.id + ':leaf' }))
+  let tick!: (id: string | null) => Promise<void>
+  const worker = await mountWorker({
+    default(orca) {
+      const observe = register(orca, async () => ({ sessions: live, warnings: [] }))
+      tick = (id) => observe(async () => {
+        if (id === 'error') throw Error('unavailable')
+        return id
+      })
+    },
+  }, { host: mockHost() })
+  await worker.request('trails.list')
+  const snapshot = () => worker.request('trails.list', { preferCache: true })
+  await tick('a')
+  await tick('a')
+  assert.equal((await snapshot()).activeId, 'a')
+  assert.deepEqual((await snapshot()).trail.visits, [])
+  await tick('error')
+  assert.equal((await snapshot()).activeId, null)
+  await tick('a')
+  await tick(null)
+  await tick('b')
+  await worker.request('trails.project', { project: 'b', hidden: true })
+  assert.equal((await snapshot()).activeId, null)
+  await tick('b')
+  assert.deepEqual(
+    worker.posts.filter((p) => p.event === 'trails.focus').map((p) => p.payload),
+    ['a', null, 'a', null, 'b', null].map((id) => ({ id })),
+  )
+  await worker.deactivate()
+})
+
+test('failed discovery clears focus and invalidates an in-flight pane read', async () => {
+  let offline = false
+  let observe!: ReturnType<typeof register>
+  const worker = await mountWorker(
+    {
+      default(orca) {
+        observe = register(orca, async () => {
+          if (offline) throw Error('offline')
+          return { sessions: sessions.map((s) => ({ ...s, paneKey: s.id + ':leaf' })), warnings: [] }
+        })
+      },
+    },
+    { host: mockHost() },
+  )
+  await worker.request('trails.list')
+  await observe(async () => 'a')
+  let resolve!: (id: string) => void
+  const reading = observe(() => new Promise<string>((done) => { resolve = done }))
+  offline = true
+  await assert.rejects(worker.request('trails.list'), /offline/)
+  resolve('b')
+  await reading
+  assert.deepEqual(
+    worker.posts.filter((p) => p.event === 'trails.focus').map((p) => p.payload),
+    [{ id: 'a' }, { id: null }],
+  )
+  await worker.deactivate()
+})
+
 test('passive visits use verified pane changes and skip unknown, excluded and repeated panes', async () => {
   const host = mockHost()
   let selected: string | null = 'a'

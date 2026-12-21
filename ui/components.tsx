@@ -138,7 +138,7 @@ export function Button({
       onClick={() => onPress?.()}
     >
       <Icon name={icon} />
-      {children}
+      {typeof children === 'string' ? <span>{children}</span> : children}
     </button>
   )
 }
@@ -181,19 +181,26 @@ export function ListItem({
   onPress,
   children,
   disabled,
-}: Props<UI.ListItemProps>) {
+  current,
+  sessionStatus,
+}: Props<UI.ListItemProps> & { sessionStatus?: string }) {
   const content = (
     <>
       <Icon name={icon} />
       <span class="entry-copy">
         {title}
-        {description && <small>{description}</small>}
+        {description && (
+          <small>
+            {description}
+            {sessionStatus && <> · <span class="session-status">{sessionStatus}</span></>}
+          </small>
+        )}
         {children}
       </span>
     </>
   )
   return onPress ? (
-    <button class="entry" disabled={disabled} onClick={() => onPress()}>
+    <button class="entry" aria-current={current} disabled={disabled} onClick={() => onPress()}>
       {content}
     </button>
   ) : (

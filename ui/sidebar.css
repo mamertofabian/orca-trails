@@ -398,7 +398,8 @@ hr {
 #graph footer > #info {
   display: contents;
 }
-.annotation-previews button {
+/* Clamp the text inside the button so padding can't reveal the next line. */
+.annotation-previews button > span {
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
@@ -407,7 +408,7 @@ hr {
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
-.session-row .annotation-previews button {
+.session-row .annotation-previews button > span {
   -webkit-line-clamp: 1;
 }
 .annotation-actions {
@@ -427,4 +428,21 @@ hr {
 }
 #graph footer:has(#annotations textarea) {
   max-height: 58vh;
+}
+
+/* Keep the active marker out of layout, including when a run group is closed. */
+.session-row:has(.entry[aria-current='true']),
+.active-runs > .disclosure:has(> .entry[aria-expanded='false']) {
+  margin-inline: -4px;
+  padding-inline: 4px !important; /* Override the stack’s inline zero padding. */
+  background: color-mix(in srgb, var(--cyan) 10%, transparent);
+  border-radius: 6px;
+}
+.session-status {
+  display: inline-block;
+  min-width: 3.5em;
+}
+.entry[aria-current='true'] .session-status {
+  color: var(--cyan);
+  font-weight: 600;
 }
