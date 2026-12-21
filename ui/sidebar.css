@@ -325,6 +325,13 @@ hr {
 .entry-copy small {
   margin-top: 2px;
 }
+.section-toggle {
+  padding: 3px 0;
+  gap: 5px;
+}
+.section-toggle .badge {
+  margin-left: auto;
+}
 .disclosure > .entry[aria-expanded='true'] {
   margin-bottom: 6px;
 }

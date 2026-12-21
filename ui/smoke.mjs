@@ -47,6 +47,16 @@ try {
       marks: { 1: { tags: ['Review later', 'Audio', 'Archived', 'Blocked'] }, 0: { bookmarks: [{ itemId: 'reply', name: 'Cache policy', savedAt: 1 }] } },
     }
     if (location.hash === '#grouped') delete trail.marks[1]
+    if (location.hash === '#finished') {
+      for (let i = 3; i < 9; i++) {
+        sessions.push({ ...sessions[2], id: String(i), title: 'Finished ' + i, state: 'done' })
+      }
+    }
+    if (location.hash === '#sections') {
+      trail.marks[0].star = true
+      trail.pins.push('1')
+      sessions[2].state = 'done'
+    }
     window.calls = []
     const on = (event, handler) => {
       if (event === 'trails.modelChanged') window.changeServer = (url) => handler({ url })
@@ -55,7 +65,10 @@ try {
     }
     window.orca = {
       on,
-      storage: { get: async () => null, set: async () => {} },
+      storage: {
+        get: async (key) => JSON.parse(sessionStorage.getItem(key) ?? 'null'),
+        set: async (key, value) => sessionStorage.setItem(key, JSON.stringify(value)),
+      },
       plugin: {
         on,
         async request(name, input) {
@@ -477,6 +490,45 @@ try {
   assert.equal(await tags.inputValue(), 'custom, follow-up')
   await tags.press('Enter')
   await button('#custom #follow-up').waitFor()
+  await page.goto('about:blank')
+  await page.goto(new URL('../' + manifest.contributes.panels[0].entry + '#sections', import.meta.url).href)
+  const sections = ['Starred', 'Pinned', 'Finished']
+  const section = (name) => page.getByRole('button', { name: new RegExp('^' + name + ' ') })
+  await page.getByText('Working', { exact: true }).waitFor()
+  const rowCount = () => page.locator('.session-row').count()
+  assert.equal(await rowCount(), 5)
+  for (const [index, name] of sections.entries()) {
+    const toggle = section(name)
+    assert.equal(await toggle.count(), 1)
+    assert.equal(await toggle.getAttribute('aria-expanded'), 'true')
+    await toggle.click()
+    assert.equal(await toggle.getAttribute('aria-expanded'), 'false')
+    assert.equal(await toggle.locator('.badge').innerText(), '1')
+    assert.equal(await rowCount(), 4 - index)
+  }
+  await click('Find')
+  await click('Now')
+  assert.equal(await rowCount(), 2)
+  await section('Pinned').press('Enter')
+  assert.equal(await rowCount(), 3)
+  await page.reload()
+  await section('Finished').waitFor()
+  assert.equal(await rowCount(), 3)
+  assert.equal(await section('Pinned').getAttribute('aria-expanded'), 'true')
+  await section('Finished').click()
+  await section('Starred').click()
+  assert.equal(await rowCount(), 5)
+  await checkWidth()
+  await page.goto('about:blank')
+  await page.goto(new URL('../' + manifest.contributes.panels[0].entry + '#finished', import.meta.url).href)
+  await section('Finished').waitFor()
+  assert.equal(await rowCount(), 8)
+  await click('Show more')
+  assert.equal(await rowCount(), 9)
+  await section('Finished').click()
+  assert.equal(await rowCount(), 3)
+  await section('Finished').click()
+  assert.equal(await rowCount(), 9)
   assert.deepEqual(errors, [])
   console.log('Sidebar navigation, inline annotations, filters, map, bookmarks and Markdown passed')
 } finally {

@@ -1035,13 +1035,25 @@ function sessionRow(s: Session, slot: string, visitedAt?: number) {
     </Stack>
   )
 }
+const collapsedSections = atom<string[]>('collapsed-now-sections', [], { persist: 'plugin' })
 function rows(title: string, entries: Session[], working = false) {
   if (!entries.length) return null
-  const groups =
-    title === 'Starred'
-      ? entries.map((s) => ({ label: s.title, sessions: [s] }))
-      : groupRuns(entries)
-  const count = title === 'Finished' && read(limit) === 25 ? 5 : read(limit)
+  if (title === 'Starred' || title === 'Pinned' || title === 'Finished') {
+    const open = !read(collapsedSections).includes(title)
+    return (
+      <Collapsible
+        title={title}
+        open={open}
+        {...{ count: entries.length }}
+        onChange={(expanded) => {
+          const others = read(collapsedSections).filter((name) => name !== title)
+          set(collapsedSections, expanded ? others : [...others, title])
+        }}
+      >
+        {open && sessionGroups(title, entries)}
+      </Collapsible>
+    )
+  }
   return (
     <Stack gap="xs">
       <Row justify="between">
@@ -1062,6 +1074,18 @@ function rows(title: string, entries: Session[], working = false) {
           <Badge>{entries.length}</Badge>
         </Row>
       </Row>
+      {sessionGroups(title, entries)}
+    </Stack>
+  )
+}
+function sessionGroups(title: string, entries: Session[]) {
+  const groups =
+    title === 'Starred'
+      ? entries.map((s) => ({ label: s.title, sessions: [s] }))
+      : groupRuns(entries)
+  const count = title === 'Finished' && read(limit) === 25 ? 5 : read(limit)
+  return (
+    <Stack gap="xs">
       {groups.slice(0, count).map((group) =>
         group.sessions.length === 1 ? (
           sessionRow(group.sessions[0], title)

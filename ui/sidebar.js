@@ -2188,13 +2188,17 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
       /* @__PURE__ */ u3(
         "button",
         {
-          class: "entry",
+          class: p3.count === void 0 ? "entry" : "entry section-toggle",
           "aria-expanded": open2,
           onClick: () => {
             setExpanded(!open2);
             p3.onChange?.(!open2);
           },
-          children: /* @__PURE__ */ u3("span", { class: "entry-copy", children: [
+          children: p3.count !== void 0 ? /* @__PURE__ */ u3(S, { children: [
+            /* @__PURE__ */ u3("strong", { children: p3.title }),
+            /* @__PURE__ */ u3("span", { "aria-hidden": "true", children: open2 ? "\u2304" : "\u203A" }),
+            /* @__PURE__ */ u3(Badge, { children: p3.count })
+          ] }) : /* @__PURE__ */ u3("span", { class: "entry-copy", children: [
             /* @__PURE__ */ u3("strong", { children: [
               p3.title,
               " ",
@@ -4571,10 +4575,25 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
       ] })
     ] });
   }
+  var collapsedSections = atom("collapsed-now-sections", [], { persist: "plugin" });
   function rows(title, entries, working = false) {
     if (!entries.length) return null;
-    const groups = title === "Starred" ? entries.map((s3) => ({ label: s3.title, sessions: [s3] })) : groupRuns(entries);
-    const count = title === "Finished" && read(limit) === 25 ? 5 : read(limit);
+    if (title === "Starred" || title === "Pinned" || title === "Finished") {
+      const open2 = !read(collapsedSections).includes(title);
+      return /* @__PURE__ */ u3(
+        Collapsible,
+        {
+          title,
+          open: open2,
+          ...{ count: entries.length },
+          onChange: (expanded2) => {
+            const others = read(collapsedSections).filter((name2) => name2 !== title);
+            set(collapsedSections, expanded2 ? others : [...others, title]);
+          },
+          children: open2 && sessionGroups(title, entries)
+        }
+      );
+    }
     return /* @__PURE__ */ u3(Stack, { gap: "xs", children: [
       /* @__PURE__ */ u3(Row, { justify: "between", children: [
         /* @__PURE__ */ u3(Text, { weight: "semibold", tone: title === "Needs you" ? "warning" : "accent", children: title }),
@@ -4593,6 +4612,13 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
           /* @__PURE__ */ u3(Badge, { children: entries.length })
         ] })
       ] }),
+      sessionGroups(title, entries)
+    ] });
+  }
+  function sessionGroups(title, entries) {
+    const groups = title === "Starred" ? entries.map((s3) => ({ label: s3.title, sessions: [s3] })) : groupRuns(entries);
+    const count = title === "Finished" && read(limit) === 25 ? 5 : read(limit);
+    return /* @__PURE__ */ u3(Stack, { gap: "xs", children: [
       groups.slice(0, count).map(
         (group) => group.sessions.length === 1 ? sessionRow(group.sessions[0], title) : /* @__PURE__ */ u3(
           Stack,

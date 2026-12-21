@@ -309,25 +309,33 @@ export function Select(p: UI.SelectProps) {
     </label>
   )
 }
-export function Collapsible(p: Props<UI.CollapsibleProps>) {
+export function Collapsible(p: Props<UI.CollapsibleProps> & { count?: number }) {
   const [expanded, setExpanded] = useState(p.defaultOpen ?? false)
   const open = p.open ?? expanded
   return (
     <div class="disclosure">
       <button
-        class="entry"
+        class={p.count === undefined ? 'entry' : 'entry section-toggle'}
         aria-expanded={open}
         onClick={() => {
           setExpanded(!open)
           p.onChange?.(!open)
         }}
       >
-        <span class="entry-copy">
-          <strong>
-            {p.title} {open ? '⌄' : '›'}
-          </strong>
-          {p.description && <small>{p.description}</small>}
-        </span>
+        {p.count !== undefined ? (
+          <>
+            <strong>{p.title}</strong>
+            <span aria-hidden="true">{open ? '⌄' : '›'}</span>
+            <Badge>{p.count}</Badge>
+          </>
+        ) : (
+          <span class="entry-copy">
+            <strong>
+              {p.title} {open ? '⌄' : '›'}
+            </strong>
+            {p.description && <small>{p.description}</small>}
+          </span>
+        )}
       </button>
       {open && p.children}
     </div>
