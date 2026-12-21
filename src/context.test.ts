@@ -2,10 +2,15 @@ import { assert, test } from 'orca/testing'
 import { stamp, infer, sessionLabel } from './context'
 import type { Session, Trail } from './protocol'
 const now = new Date(2026, 11, 20, 14, 5).getTime()
-test('relative through six days then local date and time, including Insights timestamps', () => {
+test('relative under four hours then local date and time, including Insights timestamps', () => {
   assert.equal(stamp(now, now), 'Just now')
   assert.equal(stamp('2026-12-20 14:02', now), '3 minutes ago')
-  assert.equal(stamp(now - 86400000, now), '1 day ago')
+  const cutoff = now - 4 * 3600000
+  assert.equal(stamp(cutoff + 1, now), '3 hours ago')
+  assert.match(stamp(cutoff, now), /Dec.*20.*2026.*10:05.*AM/)
+  assert.match(stamp('2026-12-19 14:05', now), /Dec.*19.*2026.*2:05.*PM/)
+  assert.match(stamp(now - 2 * 86400000, now), /Dec.*18.*2026.*2:05.*PM/)
+  assert.match(stamp(now, now, true), /Dec.*20.*2026.*2:05.*PM/)
   assert.match(stamp(now - 7 * 86400000, now), /Dec.*13.*2026.*2:05.*PM/)
   assert.equal(stamp('invalid', now), 'Time unknown')
 })

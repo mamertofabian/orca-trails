@@ -1,5 +1,5 @@
 import { assert, test, mockHost, mount } from 'orca/testing'
-import { daily } from './briefing-panel'
+import { daily, generatedTime } from './briefing-panel'
 import type { Snapshot } from './protocol'
 
 test('daily queue opens the chosen brief and defers Git and model work until requested', async () => {
@@ -118,4 +118,10 @@ test('a status refresh during generation does not discard the briefing or hide i
   await view.rerender()
   assert.ok(!view.find({ text: 'Check the recording' }))
   await view.unmount()
+})
+
+test('briefing generation shows the exact time once and adds relative time only under four hours', () => {
+  const at = new Date(2026, 11, 20, 9, 15).getTime()
+  assert.match(generatedTime(at, at + 60000), /^1 minute ago · Dec 20, 2026, 9:15 AM$/)
+  assert.match(generatedTime(at, at + 4 * 3600000), /^Dec 20, 2026, 9:15 AM$/)
 })

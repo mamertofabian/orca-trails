@@ -310,7 +310,7 @@ export function createGraph(
       text('strong', sessionLabel(s), b)
       text(
         'small',
-        (group ? group.sessions.length + ' runs · ' : '') + s.agent + ' · ' + stamp(s.updatedAt),
+        stamp(s.updatedAt) + ' · ' + (group ? group.sessions.length + ' runs · ' : '') + s.agent,
         b,
       )
       b.onclick = (e) => {

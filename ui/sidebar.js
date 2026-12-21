@@ -2296,10 +2296,10 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
     );
     if (!Number.isFinite(date.getTime()) || !date.getTime()) return "Time unknown";
     const delta = now - date.getTime();
-    if (!exact && delta >= 0 && delta < 6048e5) {
+    if (!exact && delta >= 0 && delta < 4 * 36e5) {
       if (delta < 6e4) return "Just now";
-      const [unit, ms] = delta < 36e5 ? ["minute", 6e4] : delta < 864e5 ? ["hour", 36e5] : ["day", 864e5];
-      const n2 = Math.floor(delta / ms);
+      const unit = delta < 36e5 ? "minute" : "hour";
+      const n2 = Math.floor(delta / (unit === "minute" ? 6e4 : 36e5));
       return n2 + " " + unit + (n2 === 1 ? "" : "s") + " ago";
     }
     return localTime.format(date);
@@ -3191,6 +3191,11 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
       /* @__PURE__ */ u5(Separator, {})
     ] });
   }
+  function generatedTime(at, now = Date.now()) {
+    const when = stamp(at, now);
+    const exact = stamp(at, now, true);
+    return when === exact ? exact : when.toLowerCase() + " \xB7 " + exact;
+  }
   function report2(key, id, source) {
     const value = read(id ? git : review);
     const entry = value?.key === key ? value : null;
@@ -3211,9 +3216,7 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
       entry?.briefing && source && /* @__PURE__ */ u5(Stack, { gap: "xs", children: [
         /* @__PURE__ */ u5(Text, { size: "xs", muted: true, children: [
           "Generated ",
-          stamp(entry.at).toLowerCase(),
-          " \xB7 ",
-          stamp(entry.at, Date.now(), true)
+          generatedTime(entry.at)
         ] }),
         formattedBriefing(entry.briefing, source)
       ] }),
@@ -4955,7 +4958,7 @@ button:disabled{opacity:.55;cursor:default}
         text("strong", sessionLabel(s3), b3);
         text(
           "small",
-          (group ? group.sessions.length + " runs \xB7 " : "") + s3.agent + " \xB7 " + stamp(s3.updatedAt),
+          stamp(s3.updatedAt) + " \xB7 " + (group ? group.sessions.length + " runs \xB7 " : "") + s3.agent,
           b3
         );
         b3.onclick = (e3) => {

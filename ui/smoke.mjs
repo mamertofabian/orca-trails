@@ -29,7 +29,7 @@ try {
         project: i === 2 ? 'Beacon' : 'Atlas',
         branch: i ? 'feat/cache' : 'main',
         state: i === 0 ? 'waiting' : 'working',
-        updatedAt: Date.now() - 60000 * (1 + i),
+        updatedAt: Date.now() - (i === 2 ? 5 * 3600000 : 60000 * (1 + i)),
         last: '## Ready',
         workspace: 'Demo',
         workspaceId: 'w',
@@ -185,6 +185,8 @@ try {
     196,
   )
   assert.equal(await page.locator('.node[data-id="0"] strong').textContent(), combined)
+  const older = page.locator('.node[data-id="2"] small')
+  assert.match(await older.textContent(), /^[A-Z][a-z]+ \d{1,2}, \d{4}, \d{1,2}:\d{2} [AP]M · claude/)
   await page.selectOption('#project', 'Atlas')
   await click('Fit')
   await click('Zoom in')

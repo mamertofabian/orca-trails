@@ -144,6 +144,12 @@ function formattedBriefing(brief: DailyBriefing, source: Source) {
     </Stack>
   )
 }
+export function generatedTime(at: number, now = Date.now()) {
+  const when = stamp(at, now)
+  const exact = stamp(at, now, true)
+  return when === exact ? exact : when.toLowerCase() + ' · ' + exact
+}
+
 function report(key: string, id?: string, source?: Source) {
   const value = read(id ? git : review)
   const entry = value?.key === key ? value : null
@@ -167,7 +173,7 @@ function report(key: string, id?: string, source?: Source) {
       {entry?.briefing && source && (
         <Stack gap="xs">
           <Text size="xs" muted>
-            Generated {stamp(entry.at!).toLowerCase()} · {stamp(entry.at!, Date.now(), true)}
+            Generated {generatedTime(entry.at!)}
           </Text>
           {formattedBriefing(entry.briefing, source)}
         </Stack>

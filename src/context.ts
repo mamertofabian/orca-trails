@@ -34,15 +34,10 @@ export function stamp(value: number | string, now = Date.now(), exact = false) {
   )
   if (!Number.isFinite(date.getTime()) || !date.getTime()) return 'Time unknown'
   const delta = now - date.getTime()
-  if (!exact && delta >= 0 && delta < 604800000) {
+  if (!exact && delta >= 0 && delta < 4 * 3600000) {
     if (delta < 60000) return 'Just now'
-    const [unit, ms] =
-      delta < 3600000
-        ? (['minute', 60000] as const)
-        : delta < 86400000
-          ? (['hour', 3600000] as const)
-          : (['day', 86400000] as const)
-    const n = Math.floor(delta / ms)
+    const unit = delta < 3600000 ? 'minute' : 'hour'
+    const n = Math.floor(delta / (unit === 'minute' ? 60000 : 3600000))
     return n + ' ' + unit + (n === 1 ? '' : 's') + ' ago'
   }
   return localTime.format(date)
