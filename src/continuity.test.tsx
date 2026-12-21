@@ -174,3 +174,29 @@ test('a single saved annotation names only that field in the confirmation', asyn
   assert.deepEqual(view.errors, [])
   await view.unmount()
 })
+
+test('Now groups by selected tags without moving sessions out of their original sections', async () => {
+  const { data, host } = fixture()
+  data.trail.marks!['1'] = { tags: ['Audio mix', 'urgent', 'URGENT'] }
+  data.trail.marks!['2'] = { star: true, tags: ['audio MIX'] }
+  const view = await mount(panel, { host })
+  const count = (label: string) => view.findAll({ label }).length
+  assert.equal(count('Side task'), 1)
+  await view.press({ text: 'Tools' })
+  await view.toggle({ label: 'Tag groups' })
+  await view.toggle({ label: '#Audio mix' })
+  await view.toggle({ label: '#urgent' })
+  await view.press({ text: 'Done' })
+  assert.equal(count('Side task'), 3)
+  assert.equal(count('Second project'), 3)
+  await view.toggle({ label: '#urgent' })
+  assert.equal(count('Side task'), 2)
+  await view.select({ label: 'Project' }, 'Film')
+  assert.equal(count('Side task'), 0)
+  assert.equal(count('Second project'), 3)
+  assert.ok(!view.find({ type: 'Collapsible', label: '#urgent' }))
+  await view.press({ text: 'Find' })
+  assert.equal(count('Second project'), 1)
+  assert.deepEqual(view.errors, [])
+  await view.unmount()
+})

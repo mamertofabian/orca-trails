@@ -61,6 +61,10 @@ try {
         sessions.push({ ...sessions[2], id: String(i), title: 'Finished ' + i, state: 'done' })
       }
     }
+    if (location.hash === '#tag-groups') {
+      trail.pins = ['0']
+      trail.marks[2] = { tags: ['audio'] }
+    }
     if (location.hash === '#sections') {
       trail.marks[0].star = true
       trail.pins.push('1')
@@ -555,6 +559,40 @@ try {
     await page.evaluate(() => window.calls.filter(([name]) => name === 'trails.open')),
     Array(5).fill(['trails.open', { id: '2', resume: true }]),
   )
+  await page.goto('about:blank')
+  await page.goto(new URL('../' + manifest.contributes.panels[0].entry + '#tag-groups', import.meta.url).href)
+  const tagPicker = page.getByRole('button', { name: /^Tag groups/ })
+  const tagChoice = (name) => page.getByRole('checkbox', { name: '#' + name, exact: true })
+  await click('Tools')
+  await tagPicker.click()
+  await tagChoice('Audio').check()
+  await tagChoice('urgent').check()
+  await click('Done')
+  const audioGroup = section('#Audio')
+  const urgentGroup = section('#urgent')
+  assert.equal(await audioGroup.locator('.badge').innerText(), '2')
+  assert.equal(await urgentGroup.count(), 0)
+  const top = async (locator) => (await locator.boundingBox()).y
+  assert.ok(await top(section('Pinned')) < await top(audioGroup))
+  assert.ok(await top(audioGroup) < await top(page.getByText('Needs you', { exact: true })))
+  await audioGroup.click()
+  await page.reload()
+  await audioGroup.waitFor()
+  assert.equal(await audioGroup.getAttribute('aria-expanded'), 'false')
+  await audioGroup.click()
+  const audioRows = page.locator('.disclosure').filter({ has: audioGroup })
+  await audioRows.getByTitle('Edit tags').first().click()
+  await tags.fill('urgent')
+  await tags.press('Enter')
+  assert.equal(await audioGroup.locator('.badge').innerText(), '1')
+  assert.equal(await urgentGroup.locator('.badge').innerText(), '1')
+  await checkWidth()
+  await click('Tools')
+  await tagPicker.click()
+  await tagChoice('urgent').uncheck()
+  await click('Done')
+  assert.equal(await urgentGroup.count(), 0)
+  assert.equal(await button('#urgent').count(), 1)
   assert.deepEqual(errors, [])
   console.log('Sidebar navigation, inline annotations, filters, map, bookmarks and Markdown passed')
 } finally {

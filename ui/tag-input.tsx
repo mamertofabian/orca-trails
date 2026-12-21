@@ -2,8 +2,7 @@
 import type { InputProps } from 'orca'
 import type { JSX, RefObject } from 'preact'
 import { useId, useLayoutEffect, useState } from 'preact/hooks'
-
-const presets = ['blocked', 'bug', 'follow-up', 'idea', 'in-progress', 'review', 'testing', 'urgent']
+import { tagChoices } from '../src/marks'
 
 type Props = {
   field: InputProps
@@ -22,20 +21,12 @@ function matches(value: string, caret: number, options: string[]) {
   const prefix = normalize(value.slice(start, end))
   const otherTags = value.slice(0, start) + value.slice(end)
   const used = new Set(otherTags.split(',').map(normalize).filter(Boolean))
-  const choices: string[] = []
-  if (used.size >= 16) return { start, end, choices }
+  if (used.size >= 16) return { start, end, choices: [] }
   used.add(prefix)
-  for (const tag of options) {
+  const choices = tagChoices(options).filter((tag) => {
     const key = normalize(tag)
-    if (!key.startsWith(prefix) || used.has(key)) continue
-    used.add(key)
-    choices.push(tag)
-  }
-  // Prefer the user's saved spelling and keep their tags ahead of presets.
-  choices.sort((a, b) => a.localeCompare(b))
-  for (const tag of presets) {
-    if (tag.startsWith(prefix) && !used.has(tag)) choices.push(tag)
-  }
+    return key.startsWith(prefix) && !used.has(key)
+  })
   return { start, end, choices }
 }
 

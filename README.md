@@ -159,6 +159,12 @@ In Trails, try **Details → Summarize locally** on a session with dialogue, the
 
 Open **Tools** in the header and uncheck a provider to hide its sessions from the dashboard, search, session visits, graph and outline. Trails applies this preference before computing suggestions. Under **Visible projects**, uncheck a project name to hide all its workspaces. Re-enable a provider or project to restore its sessions and saved connections. The preference is local and does not stop scheduled runs or delete sessions. Workspace activity records workspace switches independently of which tool was active.
 
+### Group sessions by tag
+
+Open **Tools → Tag groups** and check saved tags or presets. **Now** shows a collapsible section for each selected tag after **Pinned**, in the order you checked them. A session tagged both `#review` and `#urgent` appears in both groups and keeps its usual place in the list. Matching ignores capitalization and respects search and project filters.
+
+Groups update as you edit tags. Empty groups stay hidden until a matching session appears. Trails remembers your selections and which groups you collapsed. Unchecking a group leaves the tags on your sessions.
+
 ## Switching tabs
 
 The single sidebar icon opens Now, Find, Map, Visits and Outline. All five tabs share one session list. Switching tabs preserves the map’s zoom, position and filters. When you reopen the sidebar, Trails reuses the worker’s in-memory discovery results and applies current filters, links and titles. After 30 seconds it shows the cached list first and refreshes it in the background. The refresh button and agent status events in the visible sidebar request live data. A worker restart clears this cache.

@@ -1,6 +1,19 @@
 import type { Change, Mark, Session, Trail } from './protocol'
 
 export const noteLimit = 4000
+const presets = ['blocked', 'bug', 'follow-up', 'idea', 'in-progress', 'review', 'testing', 'urgent']
+
+// Keep saved spellings ahead of presets in both the editor and the group picker.
+export function tagChoices(tags: string[]) {
+  const unique = new Map<string, string>()
+  for (const tag of tags) {
+    const key = tag.toLowerCase()
+    if (!unique.has(key)) unique.set(key, tag)
+  }
+  const saved = [...unique.values()].sort((a, b) => a.localeCompare(b))
+  return [...saved, ...presets.filter((tag) => !unique.has(tag))]
+}
+
 function cleanTags(values: string[]) {
   const tags = new Map<string, string>()
   for (const value of values) {

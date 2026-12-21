@@ -488,6 +488,29 @@
     repaint();
   }
 
+  // ../src/marks.ts
+  var noteLimit = 4e3;
+  var presets = ["blocked", "bug", "follow-up", "idea", "in-progress", "review", "testing", "urgent"];
+  function tagChoices(tags) {
+    const unique = /* @__PURE__ */ new Map();
+    for (const tag of tags) {
+      const key = tag.toLowerCase();
+      if (!unique.has(key)) unique.set(key, tag);
+    }
+    const saved2 = [...unique.values()].sort((a3, b3) => a3.localeCompare(b3));
+    return [...saved2, ...presets.filter((tag) => !unique.has(tag))];
+  }
+  function markText(mark) {
+    return [
+      mark?.note,
+      ...(mark?.bookmarks ?? []).map((b3) => b3.name),
+      ...(mark?.tags ?? []).map((t3) => "#" + t3)
+    ].join(" ");
+  }
+  function marker(mark) {
+    return (mark?.resume ? "\u2691 " : "") + (mark?.star ? "\u2605 " : "") + (mark?.bookmarks?.length ? "\u25C6 " : "");
+  }
+
   // node_modules/preact/jsx-runtime/dist/jsxRuntime.module.js
   var f3 = 0;
   function u3(e3, t3, n2, o3, i3, u6) {
@@ -500,7 +523,6 @@
   }
 
   // tag-input.tsx
-  var presets = ["blocked", "bug", "follow-up", "idea", "in-progress", "review", "testing", "urgent"];
   function matches(value, caret, options) {
     const start2 = value.slice(0, caret).lastIndexOf(",") + 1;
     const comma = value.indexOf(",", caret);
@@ -509,19 +531,12 @@
     const prefix = normalize(value.slice(start2, end));
     const otherTags = value.slice(0, start2) + value.slice(end);
     const used = new Set(otherTags.split(",").map(normalize).filter(Boolean));
-    const choices = [];
-    if (used.size >= 16) return { start: start2, end, choices };
+    if (used.size >= 16) return { start: start2, end, choices: [] };
     used.add(prefix);
-    for (const tag of options) {
+    const choices = tagChoices(options).filter((tag) => {
       const key = normalize(tag);
-      if (!key.startsWith(prefix) || used.has(key)) continue;
-      used.add(key);
-      choices.push(tag);
-    }
-    choices.sort((a3, b3) => a3.localeCompare(b3));
-    for (const tag of presets) {
-      if (tag.startsWith(prefix) && !used.has(tag)) choices.push(tag);
-    }
+      return key.startsWith(prefix) && !used.has(key);
+    });
     return { start: start2, end, choices };
   }
   function TagInput({ field: field2, options, keys }) {
@@ -2331,19 +2346,6 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
   }
   function replyMarkdown(content) {
     return /* @__PURE__ */ u3(Stack, { gap: "none", children: markdownParts(content).map((part) => /* @__PURE__ */ u3(Markdown, { content: part })) });
-  }
-
-  // ../src/marks.ts
-  var noteLimit = 4e3;
-  function markText(mark) {
-    return [
-      mark?.note,
-      ...(mark?.bookmarks ?? []).map((b3) => b3.name),
-      ...(mark?.tags ?? []).map((t3) => "#" + t3)
-    ].join(" ");
-  }
-  function marker(mark) {
-    return (mark?.resume ? "\u2691 " : "") + (mark?.star ? "\u2605 " : "") + (mark?.bookmarks?.length ? "\u25C6 " : "");
   }
 
   // ../src/trails.ts
@@ -4610,9 +4612,43 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
     ] });
   }
   var collapsedSections = atom("collapsed-now-sections", [], { persist: "plugin" });
+  var selectedTags = atom("now-tag-groups", [], { persist: "plugin" });
+  function tagGroupPicker(data) {
+    const selected2 = read(selectedTags);
+    const enabled = new Set(selected2.map((tag) => tag.toLowerCase()));
+    const saved2 = Object.values(data.trail.marks ?? {}).flatMap((mark) => mark.tags ?? []);
+    const choices = tagChoices(saved2);
+    const available = new Set(choices.map((tag) => tag.toLowerCase()));
+    choices.push(...selected2.filter((tag) => !available.has(tag.toLowerCase())));
+    return /* @__PURE__ */ u3(Collapsible, { title: "Tag groups", description: selected2.length + " selected", children: /* @__PURE__ */ u3(Stack, { gap: "sm", children: [
+      /* @__PURE__ */ u3(Text, { size: "xs", muted: true, children: "Show groups in Now in the order you select them. Empty groups stay hidden." }),
+      /* @__PURE__ */ u3(Row, { wrap: true, gap: "sm", children: choices.map((tag) => /* @__PURE__ */ u3(
+        Checkbox,
+        {
+          label: "#" + tag,
+          checked: enabled.has(tag.toLowerCase()),
+          onChange: (checked) => {
+            const others = read(selectedTags).filter((t3) => t3.toLowerCase() !== tag.toLowerCase());
+            set(selectedTags, checked ? [...others, tag] : others);
+          }
+        }
+      )) })
+    ] }) });
+  }
+  function tagGroups(data, matches2) {
+    const selected2 = read(selectedTags);
+    if (!selected2.length) return null;
+    const groups = new Map(selected2.map((tag) => [tag.toLowerCase(), []]));
+    for (const s3 of matches2) {
+      const tags = data.trail.marks?.[s3.id]?.tags;
+      if (!tags?.length) continue;
+      for (const key of new Set(tags.map((tag) => tag.toLowerCase()))) groups.get(key)?.push(s3);
+    }
+    return selected2.map((tag) => rows("#" + tag, groups.get(tag.toLowerCase())));
+  }
   function rows(title, entries, working = false) {
     if (!entries.length) return null;
-    if (title === "Starred" || title === "Pinned" || title === "Finished") {
+    if (title.startsWith("#") || title === "Starred" || title === "Pinned" || title === "Finished") {
       const open2 = !read(collapsedSections).includes(title);
       return /* @__PURE__ */ u3(
         Collapsible,
@@ -4824,6 +4860,7 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
             "Pinned",
             matches2.filter((s3) => data.trail.pins.includes(s3.id))
           ),
+          tagGroups(data, matches2),
           ["waiting", "working", "done"].map(
             (state2) => rows(
               labels[state2],
@@ -4943,6 +4980,7 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
                 )) })
               }
             ),
+            tagGroupPicker(data),
             modelSettings(data),
             data.naming && /* @__PURE__ */ u3(Stack, { gap: "xs", children: [
               /* @__PURE__ */ u3(

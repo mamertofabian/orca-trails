@@ -51,7 +51,7 @@ import {
   noteIcon,
 } from './continuity'
 import { edit as applyVisit } from './trails'
-import { markText } from './marks'
+import { markText, tagChoices } from './marks'
 import { locationRow } from './location'
 import { stamp, sessionLabel } from './context'
 import { defaultModelUrl } from './model-url'
@@ -1058,9 +1058,55 @@ function sessionRow(s: Session, slot: string, visitedAt?: number) {
   )
 }
 const collapsedSections = atom<string[]>('collapsed-now-sections', [], { persist: 'plugin' })
+const selectedTags = atom<string[]>('now-tag-groups', [], { persist: 'plugin' })
+
+function tagGroupPicker(data: Snapshot) {
+  const selected = read(selectedTags)
+  const enabled = new Set(selected.map((tag) => tag.toLowerCase()))
+  const saved = Object.values(data.trail.marks ?? {}).flatMap((mark) => mark.tags ?? [])
+  // Keep an unused selection available so it can still be turned off.
+  const choices = tagChoices(saved)
+  const available = new Set(choices.map((tag) => tag.toLowerCase()))
+  choices.push(...selected.filter((tag) => !available.has(tag.toLowerCase())))
+  return (
+    <Collapsible title="Tag groups" description={selected.length + ' selected'}>
+      <Stack gap="sm">
+        <Text size="xs" muted>
+          Show groups in Now in the order you select them. Empty groups stay hidden.
+        </Text>
+        <Row wrap gap="sm">
+          {choices.map((tag) => (
+            <Checkbox
+              label={'#' + tag}
+              checked={enabled.has(tag.toLowerCase())}
+              onChange={(checked) => {
+                const others = read(selectedTags).filter((t) => t.toLowerCase() !== tag.toLowerCase())
+                set(selectedTags, checked ? [...others, tag] : others)
+              }}
+            />
+          ))}
+        </Row>
+      </Stack>
+    </Collapsible>
+  )
+}
+
+function tagGroups(data: Snapshot, matches: Session[]) {
+  const selected = read(selectedTags)
+  if (!selected.length) return null
+  const groups = new Map(selected.map((tag) => [tag.toLowerCase(), [] as Session[]]))
+  for (const s of matches) {
+    // Merged history and live marks can contain different spellings of one tag.
+    const tags = data.trail.marks?.[s.id]?.tags
+    if (!tags?.length) continue
+    for (const key of new Set(tags.map((tag) => tag.toLowerCase()))) groups.get(key)?.push(s)
+  }
+  return selected.map((tag) => rows('#' + tag, groups.get(tag.toLowerCase())!))
+}
+
 function rows(title: string, entries: Session[], working = false) {
   if (!entries.length) return null
-  if (title === 'Starred' || title === 'Pinned' || title === 'Finished') {
+  if (title.startsWith('#') || title === 'Starred' || title === 'Pinned' || title === 'Finished') {
     const open = !read(collapsedSections).includes(title)
     return (
       <Collapsible
@@ -1342,6 +1388,7 @@ function overview(data: Snapshot) {
                 'Pinned',
                 matches.filter((s) => data.trail.pins.includes(s.id)),
               )}
+              {tagGroups(data, matches)}
               {(['waiting', 'working', 'done'] as const).map((state) =>
                 rows(
                   labels[state],
@@ -1488,6 +1535,7 @@ export default function Panel() {
               </Stack>
             </Collapsible>
           )}
+          {tagGroupPicker(data)}
           {modelSettings(data)}
           {data.naming && (
             <Stack gap="xs">
