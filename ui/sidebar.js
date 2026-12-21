@@ -2018,6 +2018,7 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
     "file-text": "M5 2H14L19 7V22H5ZM9 11H15M9 15H15",
     lightbulb: "M9 17Q9 15 7 13A7 7 0 1 1 17 13Q15 15 15 17ZM10 21H14",
     link: "M8 16L16 8M7 11L5 13A4 4 0 1 0 11 19L13 17M11 7L13 5A4 4 0 1 1 19 11L17 13",
+    pin: "M14 3l7 7-2 2-2-1-5 5v3l-1 1-7-7 1-1h3l5-5-1-2zM8 16l-5 5",
     star: "M12 2L15 9L22 10L17 15L18 22L12 18L6 22L7 15L2 10L9 9Z"
   };
   function Icon({ name: name2 }) {
@@ -2032,19 +2033,22 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
     tooltip,
     disabled,
     onPress,
-    label
+    label,
+    compactIcon,
+    pressed
   }) {
     return /* @__PURE__ */ u3(
       "button",
       {
-        class: ["action", variant, size, tone, label && "icon-only"].filter(Boolean).join(" "),
+        class: ["action", variant, size, tone, (label || compactIcon) && "icon-only"].filter(Boolean).join(" "),
         disabled,
         title: tooltip || label,
-        "aria-label": label,
+        "aria-label": compactIcon ? tooltip : label,
+        "aria-pressed": pressed,
         onClick: () => onPress?.(),
         children: [
-          /* @__PURE__ */ u3(Icon, { name: icon }),
-          typeof children === "string" ? /* @__PURE__ */ u3("span", { children }) : children
+          /* @__PURE__ */ u3(Icon, { name: compactIcon ?? icon }),
+          compactIcon ? null : typeof children === "string" ? /* @__PURE__ */ u3("span", { children }) : children
         ]
       }
     );
@@ -4309,7 +4313,8 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
   async function edit2(change, onError = fail) {
     try {
       set(error, "");
-      if (change.action === "star" || change.action === "annotate") includeArchiveHit(change.id);
+      if (change.action === "star" || change.action === "annotate" || change.action === "pin")
+        includeArchiveHit(change.id);
       const trail = await plugin.request("trails.edit", change);
       revision++;
       set(snapshot, { ...read(snapshot), trail });
@@ -4493,7 +4498,9 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
   }
   function sessionRow(s3, slot, visitedAt) {
     const picking = Boolean(read(origin));
-    const mark = read(snapshot)?.trail.marks?.[s3.id];
+    const trail = read(snapshot)?.trail;
+    const mark = trail?.marks?.[s3.id];
+    const pinned = trail?.pins.includes(s3.id) ?? false;
     const live = liveNow(s3);
     const current = live && read(activeId) === s3.id;
     const description = [
@@ -4505,9 +4512,23 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
       /* @__PURE__ */ u3(Row, { justify: "between", gap: "xs", children: [
         /* @__PURE__ */ u3(Box, { grow: true, children: locationRow(s3) }),
         !picking && annotationButtons(s3.id, mark, slot),
-        !picking && starButton(s3.id, !!mark?.star, edit2, true)
+        !picking && /* @__PURE__ */ u3(Row, { gap: "none", children: [
+          starButton(s3.id, !!mark?.star, edit2, true),
+          /* @__PURE__ */ u3(
+            Button,
+            {
+              size: "sm",
+              variant: "ghost",
+              tone: pinned ? "accent" : "neutral",
+              tooltip: pinned ? "Unpin session" : "Pin session",
+              ...{ compactIcon: "pin", pressed: pinned },
+              onPress: () => edit2({ action: "pin", id: s3.id }),
+              children: pinned ? "Unpin" : "Pin"
+            }
+          )
+        ] })
       ] }),
-      picking ? tagLine(mark) : inlineAnnotations(s3.id, read(snapshot)?.trail.marks, slot, edit2),
+      picking ? tagLine(mark) : inlineAnnotations(s3.id, trail?.marks, slot, edit2),
       picking && mark?.note && /* @__PURE__ */ u3(Text, { ...noteIcon, size: "xs", muted: true, truncate: true, children: mark.note.slice(0, 150) }),
       s3.searchSnippet && /* @__PURE__ */ u3(Text, { size: "xs", muted: true, children: s3.searchSnippet }),
       /* @__PURE__ */ u3(Row, { align: "center", gap: "xs", children: [
@@ -5180,6 +5201,7 @@ button:disabled{opacity:.55;cursor:default}
         );
       button("Details", () => navigate2({ target: "details", id }), row2);
       button(mark?.star ? "\u2605 Unstar" : "\u2606 Star", () => edit3({ id, action: "star" }), row2);
+      button(data.trail.pins.includes(id) ? "Unpin" : "Pin", () => edit3({ id, action: "pin" }), row2);
       if (s3.project !== "No project" || mark?.resume)
         button(
           mark?.resume ? "Clear return point" : "Resume here",

@@ -1128,3 +1128,32 @@ test('named replies in Now can be read and renamed without marking the latest re
   assert.deepEqual(calls, ['bookmark specific Story arc'])
   await view.unmount()
 })
+
+test('pinning an archive-only match makes it available in Now without opening it', async () => {
+  const trail = { links: [], pins: [], visits: [] }
+  const hit = {
+    id: 'older', title: 'Older demo', project: 'Film', workspace: 'dev', workspaceId: 'w',
+    agent: 'codex', updatedAt: 1, last: '', state: 'history' as const,
+  }
+  const view = await mount(panel, {
+    host: mockHost({
+      requests: {
+        'trails.list': () => ({ sessions: [], warnings: [], trail }),
+        'trails.archive': () => ({ sessions: [hit], warnings: [] }),
+        'trails.edit': ({ id, action }) => {
+          assert.equal(action, 'pin')
+          return { ...trail, pins: [id] }
+        },
+      },
+    }),
+  })
+  await view.press({ text: 'Find' })
+  await view.type({ label: 'Search' }, 'demo')
+  await view.press({ text: 'Full history' })
+  await view.press({ text: 'Pin' })
+  await view.press({ text: 'Now' })
+  assert.ok(view.find({ text: 'Pinned' }))
+  assert.ok(view.find({ label: hit.title }))
+  assert.ok(view.find({ text: 'Unpin' }))
+  await view.unmount()
+})

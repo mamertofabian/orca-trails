@@ -68,6 +68,11 @@ try {
               modelName: input.modelName, hasKey: Boolean(input.apiKey || input.reuseKey) }
           }
           if (name === 'trails.edit') {
+            if (input.action === 'pin') {
+              trail.pins = trail.pins.includes(input.id)
+                ? trail.pins.filter((id) => id !== input.id)
+                : [...trail.pins, input.id]
+            }
             if (input.action === 'annotate') {
               if (!input.tags.length && !input.note && window.rejectClear) {
                 window.rejectClear = false
@@ -415,6 +420,31 @@ try {
   assert.equal(await button('Remember').count(), 0)
   assert.equal(await button('#review #draft').count(), 0)
   assert.equal(await button('Clear tags and note').count(), 0)
+  const firstRow = page.locator('.session-row').first()
+  const star = firstRow.getByTitle('Star session')
+  const pin = firstRow.getByRole('button', { name: 'Pin session', exact: true })
+  assert.equal(await pin.count(), 1)
+  assert.ok(await star.isVisible())
+  await pin.click()
+  await page.getByText('Pinned', { exact: true }).waitFor()
+  assert.equal(await button('Unpin session').count(), 2)
+  const pinned = button('Unpin session').first()
+  assert.equal(await pinned.getAttribute('aria-pressed'), 'true')
+  assert.notEqual(await pinned.locator('svg').evaluate((el) => getComputedStyle(el).fill), 'none')
+  assert.ok(await star.isVisible())
+  await checkWidth()
+  await click('Visits')
+  await click('Unpin session')
+  await click('Now')
+  assert.equal(await button('Unpin session').count(), 0)
+  await click('Find')
+  await button('Pin session').first().click()
+  await click('Map')
+  await page.locator('.node[data-id="0"]').click()
+  await click('Unpin')
+  await button('Pin').waitFor()
+  await click('Now')
+  assert.equal(await page.getByText('Pinned', { exact: true }).count(), 0)
   await page.getByLabel('Hold order').check()
   await click('Map')
   await click('Now')

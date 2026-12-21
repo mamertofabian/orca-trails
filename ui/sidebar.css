@@ -259,6 +259,10 @@ hr {
 .solid {
   background: var(--hover);
 }
+.action.icon-only[aria-pressed='true'] .icon {
+  color: var(--cyan);
+  fill: currentColor;
+}
 .icon-only {
   width: 32px;
   padding: 0;

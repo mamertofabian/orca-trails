@@ -112,6 +112,7 @@ const paths: Record<string, string> = {
   'file-text': 'M5 2H14L19 7V22H5ZM9 11H15M9 15H15',
   lightbulb: 'M9 17Q9 15 7 13A7 7 0 1 1 17 13Q15 15 15 17ZM10 21H14',
   link: 'M8 16L16 8M7 11L5 13A4 4 0 1 0 11 19L13 17M11 7L13 5A4 4 0 1 1 19 11L17 13',
+  pin: 'M14 3l7 7-2 2-2-1-5 5v3l-1 1-7-7 1-1h3l5-5-1-2zM8 16l-5 5',
   star: 'M12 2L15 9L22 10L17 15L18 22L12 18L6 22L7 15L2 10L9 9Z',
 }
 function Icon({ name }: { name?: string }) {
@@ -131,17 +132,20 @@ export function Button({
   disabled,
   onPress,
   label,
-}: Props<UI.ButtonProps> & { label?: string }) {
+  compactIcon,
+  pressed,
+}: Props<UI.ButtonProps> & { label?: string; compactIcon?: string; pressed?: boolean }) {
   return (
     <button
-      class={['action', variant, size, tone, label && 'icon-only'].filter(Boolean).join(' ')}
+      class={['action', variant, size, tone, (label || compactIcon) && 'icon-only'].filter(Boolean).join(' ')}
       disabled={disabled}
       title={tooltip || label}
-      aria-label={label}
+      aria-label={compactIcon ? tooltip : label}
+      aria-pressed={pressed}
       onClick={() => onPress?.()}
     >
-      <Icon name={icon} />
-      {typeof children === 'string' ? <span>{children}</span> : children}
+      <Icon name={compactIcon ?? icon} />
+      {compactIcon ? null : typeof children === 'string' ? <span>{children}</span> : children}
     </button>
   )
 }

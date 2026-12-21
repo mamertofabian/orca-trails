@@ -179,6 +179,7 @@ export function createGraph(
       )
     button('Details', () => navigate({ target: 'details', id }), row)
     button(mark?.star ? '★ Unstar' : '☆ Star', () => edit({ id, action: 'star' }), row)
+    button(data.trail.pins.includes(id) ? 'Unpin' : 'Pin', () => edit({ id, action: 'pin' }), row)
     if (s.project !== 'No project' || mark?.resume)
       button(
         mark?.resume ? 'Clear return point' : 'Resume here',

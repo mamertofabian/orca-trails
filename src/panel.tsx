@@ -698,7 +698,8 @@ export function setup(ctx: PanelContext) {
 async function edit(change: Change, onError = fail) {
   try {
     set(error, '')
-    if (change.action === 'star' || change.action === 'annotate') includeArchiveHit(change.id)
+    if (change.action === 'star' || change.action === 'annotate' || change.action === 'pin')
+      includeArchiveHit(change.id)
     const trail = await plugin.request('trails.edit', change)
     revision++
     set(snapshot, { ...read(snapshot)!, trail })
@@ -937,7 +938,9 @@ function liveNow(s: Session) {
 }
 function sessionRow(s: Session, slot: string, visitedAt?: number) {
   const picking = Boolean(read(origin))
-  const mark = read(snapshot)?.trail.marks?.[s.id]
+  const trail = read(snapshot)?.trail
+  const mark = trail?.marks?.[s.id]
+  const pinned = trail?.pins.includes(s.id) ?? false
   const live = liveNow(s)
   const current = live && read(activeId) === s.id
   const description = [
@@ -952,9 +955,23 @@ function sessionRow(s: Session, slot: string, visitedAt?: number) {
       <Row justify="between" gap="xs">
         <Box grow>{locationRow(s)}</Box>
         {!picking && annotationButtons(s.id, mark, slot)}
-        {!picking && starButton(s.id, !!mark?.star, edit, true)}
+        {!picking && (
+          <Row gap="none">
+            {starButton(s.id, !!mark?.star, edit, true)}
+            <Button
+              size="sm"
+              variant="ghost"
+              tone={pinned ? 'accent' : 'neutral'}
+              tooltip={pinned ? 'Unpin session' : 'Pin session'}
+              {...{ compactIcon: 'pin', pressed: pinned }}
+              onPress={() => edit({ action: 'pin', id: s.id })}
+            >
+              {pinned ? 'Unpin' : 'Pin'}
+            </Button>
+          </Row>
+        )}
       </Row>
-      {picking ? tagLine(mark) : inlineAnnotations(s.id, read(snapshot)?.trail.marks, slot, edit)}
+      {picking ? tagLine(mark) : inlineAnnotations(s.id, trail?.marks, slot, edit)}
       {picking && mark?.note && (
         <Text {...noteIcon} size="xs" muted truncate>
           {mark.note.slice(0, 150)}
