@@ -189,6 +189,6 @@ export async function generateTitle(
     sensitive.test(title) ||
     status.test(title.trim())
   )
-    throw Error('No usable session title returned by the local model.')
+    throw Error('No usable session title returned by the model.')
   return title.trim()
 }

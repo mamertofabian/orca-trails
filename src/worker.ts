@@ -10,7 +10,10 @@ import { edit, withForks, createsCycle } from './trails'
 import { randomUUID } from 'node:crypto'
 import { createSummary, dailyReview } from './briefing-summary'
 import { gitSummary } from './briefing-git'
-import { semantic } from './ai'
+import { semantic, modelAt } from './ai'
+import { modelSettings } from './model-settings'
+import { generateTitle } from './title-source'
+import { renameChat } from './rename'
 import { markSession } from './marks'
 import { launchRelated } from './related'
 import type { Change, Session, Trail } from './protocol'
@@ -29,6 +32,7 @@ export function register(
   services?: Services,
   now: () => number = Date.now,
   summarizeSession = createSummary,
+  makeModel = modelAt,
 ) {
   // The session map and its corresponding trail are scoped to this worker.
   // Reproject names and filters on every read.
@@ -41,11 +45,12 @@ export function register(
   let excluded = new Set<string>()
   let hiddenProjects = new Set<string>()
   let aliases = new Map<string, string>()
+  const { configuredModel, current: currentModel } = modelSettings(orca, makeModel)
   const names = titles(
     orca,
     () => [...sessions.values()].filter(visible),
     find,
-    services,
+    services ?? { generate: (session) => generateTitle(session, configuredModel()), sync: renameChat },
     ensureLoaded,
   )
   async function exclusions(key = toolKey) {
@@ -242,6 +247,8 @@ export function register(
   })
   orca.panels.handle('trails.list', async (input) => {
     if (!input?.preferCache || !cache) await fresh()
+    // Keep non-AI features and the repair field available if the setting is corrupt.
+    const server = await currentModel().catch(() => null)
     await pending
     const current = cache ?? (await fresh())
     const all = [...sessions.values()]
@@ -260,6 +267,9 @@ export function register(
     const tools = [...new Set([...excluded, ...all.map(provider)])].sort()
     return {
       activeId: active?.id ?? null,
+      modelUrl: server?.url ?? '',
+      modelName: server?.modelName ?? '',
+      hasKey: !!server?.hasKey,
       warnings: observationIssue ? [...current.warnings, observationIssue] : current.warnings,
       ...(input?.preferCache && now() - current.at >= cacheLifetimeMs ? { revalidate: true } : {}),
       tools,
@@ -398,7 +408,7 @@ export function register(
     } else closeReview(panel.id)
     const source = cursor ? null : await brief(id).catch(() => null)
     const warning = prior && cursor ? prior.warning : source ? '' : 'Insights unavailable. '
-    const job = prior && cursor ? prior.job : summarizeSession(session, source?.insights ?? [])
+    const job = prior && cursor ? prior.job : summarizeSession(session, source?.insights ?? [], configuredModel())
     if (owners.get(panel.id) !== owner) throw Error('Review superseded.')
     let part
     try {
@@ -426,6 +436,7 @@ export function register(
     return dailyReview(
       [...sessions.values()].filter(visible).map(names.display),
       visibleTrail(cache!.trail),
+      configuredModel(),
     )
   })
   orca.panels.handle('trails.git', async ({ id }) => {
@@ -437,7 +448,7 @@ export function register(
     const rows = [...sessions.values()].filter(
       (s) => visible(s) && (!project || s.project === project),
     )
-    return { ids: await semantic(query, rows.map(names.display)) }
+    return { ids: await semantic(query, rows.map(names.display), configuredModel()) }
   })
   orca.panels.handle('trails.open', async ({ id, resume }) => {
     await ensureLoaded(id)

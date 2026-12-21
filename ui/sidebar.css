@@ -446,3 +446,52 @@ hr {
   color: var(--cyan);
   font-weight: 600;
 }
+
+.annotation-previews .icon,
+.text > .icon {
+  width: 13px;
+  height: 13px;
+  color: var(--orca-muted-foreground, var(--ink));
+}
+.text > .icon {
+  margin-right: 5px;
+  vertical-align: -2px;
+}
+.annotation-previews button > span {
+  min-width: 0;
+}
+.tag-input {
+  position: relative;
+}
+.tag-options {
+  position: absolute;
+  z-index: 5;
+  inset-inline: 0;
+  top: calc(100% + 3px);
+  max-height: 156px;
+  overflow-y: auto;
+  background: var(--orca-background, var(--surface));
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 3px;
+  box-shadow: 0 5px 14px #0003;
+}
+.tag-options.above {
+  top: auto;
+  bottom: calc(100% - 18px);
+}
+.tag-options [role='option'] {
+  padding: 5px 8px;
+  border-radius: 4px;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.tag-options [role='option']::before {
+  content: '#';
+  color: var(--cyan);
+  margin-right: 2px;
+}
+.tag-options [role='option']:hover,
+.tag-options [aria-selected='true'] {
+  background: color-mix(in srgb, var(--cyan) 16%, transparent);
+}

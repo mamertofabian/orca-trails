@@ -68,7 +68,10 @@ function begin(id: string, mark?: Mark, slot?: string, field?: 'tags' | 'note') 
   })
 }
 
-function editor(writing: Draft, edit: Edit, mark: Mark | undefined, slot: string) {
+type Marks = Snapshot['trail']['marks']
+function editor(writing: Draft, edit: Edit, marks: Marks, slot: string) {
+  const mark = marks?.[writing.id]
+  const tagOptions = Object.values(marks ?? {}).flatMap((entry) => entry.tags ?? [])
   const target = mark?.tags?.length
     ? mark.note
       ? 'tags and note'
@@ -104,6 +107,7 @@ function editor(writing: Draft, edit: Edit, mark: Mark | undefined, slot: string
     if (!read(saving)) writeDraft(id)
   }
   const field = (key: 'tags' | 'note') => ({
+    ...(key === 'tags' ? { tagOptions } : {}),
     value: writing[key],
     disabled: read(saving) || Boolean(prompt),
     focusRequest: writing.focus?.field === key ? writing.focus : undefined,
@@ -214,6 +218,7 @@ function clearPrompt(
 }
 
 const actionRow = { gap: 'none', className: 'annotation-actions' } as const
+export const noteIcon = { icon: 'file-text' } as const
 const previews = { gap: 'none', align: 'start', className: 'annotation-previews' } as const
 
 export function annotationButtons(id: string, mark: Mark | undefined, slot: string) {
@@ -237,9 +242,10 @@ export function annotationButtons(id: string, mark: Mark | undefined, slot: stri
   )
 }
 
-export function inlineAnnotations(id: string, mark: Mark | undefined, slot: string, edit: Edit) {
+export function inlineAnnotations(id: string, marks: Marks, slot: string, edit: Edit) {
+  const mark = marks?.[id]
   const draft = read(drafts)[id]
-  if (draft?.slot === slot) return editor(draft, edit, mark, slot)
+  if (draft?.slot === slot) return editor(draft, edit, marks, slot)
   if (!mark?.tags?.length && !mark?.note) return null
   return (
     <Stack {...previews}>
@@ -258,6 +264,7 @@ export function inlineAnnotations(id: string, mark: Mark | undefined, slot: stri
         <Button
           variant="ghost"
           size="xs"
+          icon="file-text"
           tooltip="Edit note"
           onPress={() => begin(id, mark, slot, 'note')}
         >
@@ -268,11 +275,11 @@ export function inlineAnnotations(id: string, mark: Mark | undefined, slot: stri
   )
 }
 
-export function selectedAnnotations(id: string, mark: Mark | undefined, slot: string, edit: Edit) {
+export function selectedAnnotations(id: string, marks: Marks, slot: string, edit: Edit) {
   return (
     <Stack gap="xs">
-      {annotationButtons(id, mark, slot)}
-      {inlineAnnotations(id, mark, slot, edit)}
+      {annotationButtons(id, marks?.[id], slot)}
+      {inlineAnnotations(id, marks, slot, edit)}
     </Stack>
   )
 }
@@ -326,13 +333,13 @@ export function annotations(
         )
       )}
       {writing?.id === s.id ? (
-        editor(writing, edit, mark, 'details')
+        editor(writing, edit, data.trail.marks, 'details')
       ) : (
         <Stack gap="xs">
           {tagLine(mark)}
           {mark?.note && (
             <Card title="Your note">
-              <Text>{mark.note}</Text>
+              <Text {...noteIcon}>{mark.note}</Text>
             </Card>
           )}
         </Stack>
@@ -408,7 +415,6 @@ export function returnPoints(
     <Stack gap="sm">
       <Heading level={3}>Resume by project</Heading>
       {points.map((s) => {
-        const mark = data.trail.marks![s.id]
         const children = data.trail.links.filter((l) => l.parent === s.id)
         const latest = data.trail.visits.find((v) => children.some((l) => l.child === v.id))
         const branch = latest && data.sessions.find((x) => x.id === latest.id)
@@ -416,7 +422,7 @@ export function returnPoints(
           <Card>
             {locationRow(s)}
             <Text weight="semibold">{sessionLabel(s)}</Text>
-            {selectedAnnotations(s.id, mark, 'return', edit)}
+            {selectedAnnotations(s.id, data.trail.marks, 'return', edit)}
             <Row wrap gap="xs">
               <Button size="sm" icon="flag" onPress={() => choose(s.id)}>
                 Continue

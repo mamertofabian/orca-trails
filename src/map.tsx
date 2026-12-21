@@ -297,7 +297,7 @@ export function sessionMap(
             {sessionLabel(focus).slice(0, 155)}
           </Text>
           {locationRow(focus)}
-          {selectedAnnotations(focus.id, trail.marks?.[focus.id], 'outline', edit)}
+          {selectedAnnotations(focus.id, trail.marks, 'outline', edit)}
           <Text muted size="sm">
             {focus.agent} · {focus.archived ? 'Saved' : focus.state}
           </Text>

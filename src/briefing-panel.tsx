@@ -20,6 +20,7 @@ import {
 import { priorities, day, sections, type DailyBriefing, type DailyItem } from './briefing'
 import { projectPill } from './location'
 import { stamp, refLabel } from './context'
+import { defaultModelUrl } from './model-url'
 import type { Session, Snapshot } from './protocol'
 
 type Result = {
@@ -151,6 +152,7 @@ export function generatedTime(at: number, now = Date.now()) {
 }
 
 function report(key: string, id?: string, source?: Source) {
+  const custom = source?.data.modelUrl && source.data.modelUrl !== defaultModelUrl
   const value = read(id ? git : review)
   const entry = value?.key === key ? value : null
   return (
@@ -162,11 +164,11 @@ function report(key: string, id?: string, source?: Source) {
         disabled={!!entry?.loading}
         onPress={() => inspect(key, id)}
       >
-        {id ? 'Check Git changes' : 'Generate local briefing'}
+        {id ? 'Check Git changes' : custom ? 'Generate briefing' : 'Generate local briefing'}
       </Button>
       {entry?.loading && (
         <Text muted size="xs">
-          {id ? 'Reading worktree…' : 'Reviewing recent sessions locally…'}
+          {id ? 'Reading worktree…' : 'Reviewing recent sessions…'}
         </Text>
       )}
       {entry?.error && <Callout tone="warning">{entry.error}</Callout>}

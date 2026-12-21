@@ -3,6 +3,7 @@ import type * as UI from 'orca'
 import { type ComponentChildren, type JSX } from 'preact'
 import { useState, useLayoutEffect, useRef } from 'preact/hooks'
 export { atom, read, set, on, plugin } from './state'
+import { TagInput } from './tag-input'
 export { Markdown } from './markdown'
 
 type Props<T> = Omit<T, 'children'> & { children?: ComponentChildren }
@@ -73,13 +74,15 @@ export function Text({
   weight,
   muted,
   truncate,
-}: Props<UI.TextProps>) {
+  icon,
+}: Props<UI.TextProps> & { icon?: string }) {
   return (
     <span
       class={['text', tone, size, weight, muted && 'muted', truncate && 'truncate']
         .filter(Boolean)
         .join(' ')}
     >
+      {icon && <Icon name={icon} />}
       {children}
     </span>
   )
@@ -241,14 +244,17 @@ function useEditorKeys<T extends HTMLInputElement | HTMLTextAreaElement>(
     },
   }
 }
-export function Input(p: UI.InputProps & EditorKeys) {
+export function Input(p: UI.InputProps & EditorKeys & { tagOptions?: string[] }) {
+  const keys = useEditorKeys<HTMLInputElement>(p)
+  if (p.tagOptions) return <TagInput options={p.tagOptions} field={p} keys={keys} />
   return (
     <label class="field">
       {!p.labelHidden && p.label}
       <input
         {...field(p)}
-        {...useEditorKeys<HTMLInputElement>(p)}
+        {...keys}
         type={p.type}
+        autoComplete={p.type === 'password' ? 'new-password' : undefined}
         readOnly={!p.onChange}
         placeholder={p.placeholder}
         maxLength={p.maxLength}

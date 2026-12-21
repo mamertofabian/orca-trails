@@ -62,8 +62,12 @@ export type Destination = {
   target: 'details' | 'link'
   id: string
 }
+export type ModelSettings = { url: string; modelName?: string; hasKey?: boolean }
 export type Snapshot = {
   activeId?: string | null
+  modelUrl?: string
+  modelName?: string
+  hasKey?: boolean
   revalidate?: boolean
   projects?: string[]
   hiddenProjects?: string[]
@@ -97,10 +101,21 @@ export type Change = {
 }
 declare module 'orca' {
   interface PluginPanelEvents {
+    'trails.modelChanged': ModelSettings
     'trails.focus': { id: string | null }
     'trails.observed': { id: string; at: number }
   }
   interface PluginRequests {
+    'trails.model': {
+      input: {
+        action: 'test' | 'save'
+        url: string
+        modelName?: string
+        apiKey?: string
+        reuseKey?: boolean
+      }
+      output: ModelSettings
+    }
     'trails.responses': {
       input: { id: string; before?: number }
       output: { items: ResponseRef[]; before?: number }

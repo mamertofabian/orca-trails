@@ -25,7 +25,7 @@ import {
   Separator,
   type PanelContext,
 } from 'orca'
-import type { Snapshot, Change, Insight, Session, Destination } from './protocol'
+import type { Snapshot, Change, Insight, Session, Destination, ModelSettings } from './protocol'
 import { center, sessionMap, seedMap } from './map'
 import { daily, gitPanel } from './briefing-panel'
 import {
@@ -47,11 +47,13 @@ import {
   annotationButtons,
   cancelClear,
   inlineAnnotations,
+  noteIcon,
 } from './continuity'
 import { edit as applyVisit } from './trails'
 import { markText } from './marks'
 import { locationRow } from './location'
 import { stamp, sessionLabel } from './context'
+import { defaultModelUrl } from './model-url'
 
 const snapshot = atom<Snapshot | null>(null)
 const error = atom('')
@@ -265,6 +267,176 @@ const notes = atom<Insight[] | null | string>(null)
 const limit = atom(25)
 const busy = atom(false)
 const showTools = atom(false)
+type ModelDraft = { url: string; modelName: string; apiKey: string; reuseKey: boolean }
+const modelDraft = atom<ModelDraft | null>(null)
+const modelBusy = atom(false)
+const modelMessage = atom('')
+const modelError = atom('')
+function editModel(value: ModelDraft | null) {
+  set(modelDraft, value)
+  set(modelMessage, '')
+  set(modelError, '')
+}
+function toggleTools() {
+  editModel(null)
+  set(showTools, !read(showTools))
+}
+let serverRevision = 0
+function modelChanged({ url, modelName = '', hasKey = false }: ModelSettings) {
+  serverRevision++
+  revision++
+  const data = read(snapshot)
+  if (data) set(snapshot, { ...data, modelUrl: url, modelName, hasKey })
+  editModel(null)
+}
+async function configureModel(action: 'test' | 'save', draft: ModelDraft) {
+  const before = serverRevision
+  const { url, modelName, apiKey, reuseKey } = draft
+  set(modelBusy, true)
+  set(modelError, '')
+  set(modelMessage, action === 'test' ? 'Testing connection…' : 'Saving…')
+  try {
+    const result = await plugin.request(
+      'trails.model',
+      {
+        action,
+        url,
+        modelName,
+        reuseKey,
+        ...(apiKey ? { apiKey } : {}),
+      },
+      { timeoutMs: 60000 },
+    )
+    if (action === 'save' && before === serverRevision) modelChanged(result)
+    else if (before !== serverRevision) {
+      const data = read(snapshot)
+      if (
+        action === 'test' ||
+        data?.modelUrl !== result.url ||
+        data.modelName !== (result.modelName ?? '') ||
+        data.hasKey !== !!result.hasKey
+      )
+        throw Error('Model settings changed. Check the server in use.')
+    }
+    set(modelMessage, action === 'test' ? 'Connection successful.' : 'Model settings saved.')
+  } catch (e) {
+    set(modelMessage, '')
+    set(modelError, e instanceof Error ? e.message : String(e))
+  } finally {
+    set(modelBusy, false)
+  }
+}
+function modelSettings(data: Snapshot) {
+  const saved = data.modelUrl ?? defaultModelUrl
+  const draft = read(modelDraft) ?? {
+    url: saved,
+    modelName: data.modelName ?? '',
+    apiKey: '',
+    reuseKey: !!data.hasKey,
+  }
+  const busy = read(modelBusy)
+  const changed =
+    draft.url !== saved ||
+    draft.modelName !== (data.modelName ?? '') ||
+    !!draft.apiKey ||
+    draft.reuseKey !== !!data.hasKey
+  return (
+    <Stack gap="xs">
+      <Separator />
+      <Text weight="semibold">Model server</Text>
+      <Text muted size="xs">
+        Use an OpenAI-compatible API base or chat completions URL. Use HTTPS outside localhost.
+      </Text>
+      <Input
+        label="Model URL"
+        value={draft.url}
+        disabled={busy}
+        onChange={(url) =>
+          editModel({ ...draft, url, apiKey: '', reuseKey: !!data.hasKey && url === saved })
+        }
+      />
+      <Input
+        label="Model ID (optional)"
+        value={draft.modelName}
+        disabled={busy}
+        placeholder="Server default"
+        onChange={(modelName) => editModel({ ...draft, modelName })}
+      />
+      <Input
+        label="API key (optional)"
+        type="password"
+        value={draft.apiKey}
+        disabled={busy}
+        placeholder={draft.reuseKey ? 'Enter a replacement key' : 'Bearer token'}
+        onChange={(apiKey) =>
+          editModel({ ...draft, apiKey, reuseKey: !apiKey && !!data.hasKey && draft.url === saved })
+        }
+      />
+      {draft.reuseKey && (
+        <Row wrap>
+          <Text size="xs">API key saved</Text>
+          <Button
+            size="xs"
+            variant="ghost"
+            disabled={busy}
+            onPress={() => editModel({ ...draft, reuseKey: false })}
+          >
+            Remove saved key
+          </Button>
+        </Row>
+      )}
+      {data.hasKey && !draft.reuseKey && (
+        <Text size="xs">
+          {draft.apiKey ? 'Saving replaces the previous key.' : 'Saving removes the previous key.'}
+        </Text>
+      )}
+      <Text size="xs" muted>
+        {saved
+          ? 'In use · ' + saved + (data.modelName ? ' · ' + data.modelName : '')
+          : 'Model settings unavailable. Save again to restore AI features.'}
+      </Text>
+      <Text size="xs">
+        Testing sends a sample prompt. Cloud providers may charge for requests. After saving, AI
+        features can send search queries, private dialogue and Insights to this server.
+      </Text>
+      {data.naming?.enabled && (
+        <Text size="xs" tone="warning">
+          Automatic titles are on. Saving can send session excerpts immediately.
+        </Text>
+      )}
+      <Row wrap>
+        <Button
+          size="sm"
+          disabled={busy || !draft.url.trim()}
+          onPress={() => configureModel('test', draft)}
+        >
+          Test connection
+        </Button>
+        <Button
+          size="sm"
+          variant="solid"
+          disabled={busy || !draft.url.trim() || !changed}
+          onPress={() => configureModel('save', draft)}
+        >
+          Save settings
+        </Button>
+        <Button
+          size="sm"
+          variant="ghost"
+          disabled={busy}
+          onPress={() =>
+            editModel({ url: defaultModelUrl, modelName: '', apiKey: '', reuseKey: false })
+          }
+        >
+          Use localhost
+        </Button>
+      </Row>
+      {read(modelMessage) && <Text size="sm">{read(modelMessage)}</Text>}
+      {read(modelError) && <Callout tone="danger">{read(modelError)}</Callout>}
+      <Separator />
+    </Stack>
+  )
+}
 const savingTool = atom(false)
 async function changeTool(agent: string, shown: boolean, projectFilter = false) {
   set(savingTool, true)
@@ -397,6 +569,7 @@ let revision = 0
 let focusRequest: string | undefined
 function graph(id = '') {
   set(error, '')
+  editModel(null)
   set(showTools, false)
   focusRequest = id || undefined
   navigate('Map')
@@ -485,6 +658,7 @@ async function loadSnapshot(signal: AbortSignal, preferCache: boolean) {
   }
 }
 export function setup(ctx: PanelContext) {
+  editModel(null)
   refresh = refreshQueue(ctx.signal)
   pump = titlePump(
     plugin,
@@ -494,6 +668,7 @@ export function setup(ctx: PanelContext) {
     ctx.signal,
   )
   ctx.subscriptions.push(
+    plugin.on('trails.modelChanged', modelChanged),
     plugin.on('trails.focus', ({ id }) => {
       focusRevision++
       set(activeId, id)
@@ -619,6 +794,7 @@ async function open(id: string, resume = false) {
   }
 }
 function brief(s: Session, data: Snapshot) {
+  const custom = data.modelUrl && data.modelUrl !== defaultModelUrl
   const pinned = data.trail.pins.includes(s.id)
   const parents = data.trail.links.filter((l) => l.child === s.id)
   const insights = read(notes)
@@ -688,10 +864,10 @@ function brief(s: Session, data: Snapshot) {
           onPress={() => generate(s.id)}
         >
           {read(generating)
-            ? 'Summarizing locally…'
+            ? custom ? 'Summarizing…' : 'Summarizing locally…'
             : read(summary)
               ? 'Regenerate summary'
-              : 'Summarize locally'}
+              : custom ? 'Summarize' : 'Summarize locally'}
         </Button>
         {read(generating) && (
           <Button size="sm" variant="ghost" onPress={clearSummary}>
@@ -699,7 +875,7 @@ function brief(s: Session, data: Snapshot) {
           </Button>
         )}
         {read(summary) && (
-          <Card title={read(generating) ? 'Review progress' : 'Local AI summary'}>
+          <Card title={read(generating) ? 'Review progress' : custom ? 'AI summary' : 'Local AI summary'}>
             <Text>{read(summary)}</Text>
           </Card>
         )}
@@ -778,9 +954,9 @@ function sessionRow(s: Session, slot: string, visitedAt?: number) {
         {!picking && annotationButtons(s.id, mark, slot)}
         {!picking && starButton(s.id, !!mark?.star, edit, true)}
       </Row>
-      {picking ? tagLine(mark) : inlineAnnotations(s.id, mark, slot, edit)}
+      {picking ? tagLine(mark) : inlineAnnotations(s.id, read(snapshot)?.trail.marks, slot, edit)}
       {picking && mark?.note && (
-        <Text size="xs" muted truncate>
+        <Text {...noteIcon} size="xs" muted truncate>
           {mark.note.slice(0, 150)}
         </Text>
       )}
@@ -1030,7 +1206,7 @@ function overview(data: Snapshot) {
               />
               <Row wrap>
                 <Button icon="search" disabled={read(searching) || !q} onPress={search}>
-                  {read(searching) ? 'Searching locally…' : 'Search by meaning'}
+                  {read(searching) ? 'Searching…' : 'Search by meaning'}
                 </Button>
                 <Button disabled={read(searching) || !q} onPress={() => searchHistory(false)}>
                   Full history
@@ -1127,7 +1303,7 @@ export default function Panel() {
             disabled={!data || !!current || !!read(origin)}
             size="sm"
             variant="ghost"
-            onPress={() => set(showTools, !read(showTools))}
+            onPress={toggleTools}
           >
             {toolsLabel(data)}
           </Button>
@@ -1195,8 +1371,11 @@ export default function Panel() {
           </Row>
         </Callout>
       )}
+      {data?.modelUrl === '' && !read(showTools) && (
+        <Callout tone="warning">Cannot read the model URL. Open Tools to set it again.</Callout>
+      )}
       {data?.naming?.issue && !read(showTools) && (
-        <Callout tone="warning" title="Local title generation">
+        <Callout tone="warning" title="Title generation">
           {data.naming.issue} Open Tools to retry.
         </Callout>
       )}
@@ -1232,15 +1411,16 @@ export default function Panel() {
               </Stack>
             </Collapsible>
           )}
+          {modelSettings(data)}
           {data.naming && (
             <Stack gap="xs">
               <Checkbox
-                label="Automatic local titles"
+                label={data.modelUrl && data.modelUrl !== defaultModelUrl ? 'Automatic titles' : 'Automatic local titles'}
                 checked={data.naming.enabled}
                 onChange={(enabled) => naming(enabled)}
               />
               <Text muted size="xs">
-                Names new replies and backfills visible history with the local model. Original
+                Names new replies and backfills visible history with the configured model. Original
                 titles stay searchable. Orca chat names only change when you sync.
               </Text>
               <Text muted size="xs">
@@ -1254,7 +1434,7 @@ export default function Panel() {
               )}
             </Stack>
           )}
-          <Button size="sm" variant="ghost" onPress={() => set(showTools, false)}>
+          <Button size="sm" variant="ghost" onPress={toggleTools}>
             Done
           </Button>
         </Card>

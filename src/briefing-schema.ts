@@ -31,7 +31,7 @@ export function dailySchema(count: number) {
   }
 }
 function invalid(): never {
-  throw Error('Invalid structured briefing from the local model. Try again.')
+  throw Error('Invalid structured briefing from the model. Try again.')
 }
 export function readDailyItems(output: unknown, sources: Session[]): DailyItem[] {
   if (

@@ -11,7 +11,7 @@ const update = createGraph(
   graphActions.edit,
   graphActions.fail,
   (root, id, data) => {
-    const content = id && selectedAnnotations(id, data.trail.marks?.[id], 'map', graphActions.edit)
+    const content = id && selectedAnnotations(id, data.trail.marks, 'map', graphActions.edit)
     render(content as unknown as ComponentChild, root)
   },
 )

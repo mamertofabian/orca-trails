@@ -44,10 +44,12 @@ try {
       visits: [{ id: '0', at: Date.now() }],
       links: [{ parent: '0', child: '1', fork: true }],
       pins: [],
-      marks: { 0: { bookmarks: [{ itemId: 'reply', name: 'Cache policy', savedAt: 1 }] } },
+      marks: { 1: { tags: ['Review later', 'Audio', 'Archived', 'Blocked'] }, 0: { bookmarks: [{ itemId: 'reply', name: 'Cache policy', savedAt: 1 }] } },
     }
+    if (location.hash === '#grouped') delete trail.marks[1]
     window.calls = []
     const on = (event, handler) => {
+      if (event === 'trails.modelChanged') window.changeServer = (url) => handler({ url })
       if (event === 'trails.focus') window.focusSession = (id) => handler({ id })
       return { dispose() {} }
     }
@@ -60,6 +62,11 @@ try {
           window.calls.push([name, input])
           if (name === 'trails.list')
             return { sessions, trail, activeId: '0', tools: ['codex', 'claude'], warnings: [] }
+          if (name === 'trails.model') {
+            if (input.url === 'https://offline.example') throw Error('Model offline')
+            return { url: new URL(input.url).origin + '/v1/chat/completions',
+              modelName: input.modelName, hasKey: Boolean(input.apiKey || input.reuseKey) }
+          }
           if (name === 'trails.edit') {
             if (input.action === 'annotate') {
               if (!input.tags.length && !input.note && window.rejectClear) {
@@ -148,6 +155,31 @@ try {
   await page.mouse.move(0, 0)
   await editFirst('Edit tags')
   await focused(tags)
+  const fullSet = Array.from({ length: 16 }, (_, i) => 'tag' + i)
+  await tags.fill([...fullSet, 'arc'].join(', '))
+  assert.equal(await page.getByRole('listbox', { name: 'Tag suggestions' }).count(), 0)
+  await tags.fill([...fullSet.slice(1), 'arc'].join(', '))
+  assert.equal(await page.getByRole('option', { name: 'Archived', exact: true }).count(), 1)
+  await tags.fill('audio, #re')
+  const suggestions = page.getByRole('listbox', { name: 'Tag suggestions' })
+  assert.deepEqual(await suggestions.getByRole('option').allTextContents(), ['Review later', 'review'])
+  await tags.press('ArrowDown')
+  await tags.press('Enter')
+  assert.equal(await tags.inputValue(), 'audio, Review later')
+  await focused(tags)
+  await tags.fill('audio, a, other')
+  await tags.press('Home')
+  for (let i = 0; i < 8; i++) await tags.press('ArrowRight')
+  await suggestions.getByRole('option', { name: 'Archived', exact: true }).click()
+  assert.equal(await tags.inputValue(), 'audio, Archived, other')
+  await focused(tags)
+  await tags.fill('audio, ')
+  const offered = await suggestions.getByRole('option').allTextContents()
+  assert.deepEqual(offered.slice(0, 3), ['Archived', 'Blocked', 'Review later'])
+  assert.ok(!offered.includes('Audio') && !offered.includes('blocked'))
+  await tags.press('Escape')
+  assert.equal(await suggestions.count(), 0)
+  await focused(tags)
   await tags.fill('review, draft')
   await tags.press('Enter')
   await click('#review #draft')
@@ -171,6 +203,7 @@ try {
     await note.fill(value)
     await note.press('Control+Enter')
     await page.mouse.move(0, 0)
+    assert.equal(await preview.locator('svg[aria-hidden=true]').count(), 1)
     const pixels = await preview.screenshot()
     await preview.click()
     assert.equal(await note.inputValue(), value)
@@ -194,6 +227,12 @@ try {
     assert.equal(await button('Clear tags and note').count(), 0)
     await click('#review #draft')
     await focused(tags)
+    await tags.fill('review, draft, au')
+    assert.equal(await suggestions.getByRole('option').count(), 1)
+    await tags.press('ArrowDown')
+    await tags.press('Tab')
+    assert.equal(await tags.inputValue(), 'review, draft, Audio')
+    await tags.fill('review, draft')
     await click('Clear tags and note')
     assert.equal(await tags.isDisabled(), true)
     await click('Cancel')
@@ -295,10 +334,58 @@ try {
   assert.equal(await transform(), zoom)
   await click('Tools')
   await page.getByText('Visible tools', { exact: true }).waitFor()
+  const server = page.getByLabel('Model URL', { exact: true })
+  const local = 'http://127.0.0.1:1234/v1/chat/completions'
+  const remote = 'https://desktop.example.ts.net:9443/v1'
+  assert.equal(await server.inputValue(), local)
+  await server.fill('https://offline.example')
+  await click('Test connection')
+  await page.getByText('Model offline', { exact: true }).waitFor()
+  await server.fill(remote)
+  await click('Test connection')
+  await page.getByText('Connection successful.', { exact: true }).waitFor()
+  assert.equal(await button('Save settings').isEnabled(), true)
+  await click('Save settings')
+  await page.getByText('Model settings saved.', { exact: true }).waitFor()
+  await checkWidth()
+  await click('Done')
+  await click('Tools')
+  assert.equal(await server.inputValue(), remote + '/chat/completions')
+  const key = page.getByLabel('API key (optional)', { exact: true })
+  const model = page.getByLabel('Model ID (optional)', { exact: true })
+  assert.equal(await key.getAttribute('type'), 'password')
+  await model.fill('demo/chat')
+  await key.fill('demo-token')
+  await click('Save settings')
+  await page.getByText('API key saved', { exact: true }).waitFor()
+  assert.equal(await key.inputValue(), '')
+  assert.equal(await model.inputValue(), 'demo/chat')
+  await key.fill('replacement-token')
+  await server.fill('https://another.example')
+  assert.equal(await key.inputValue(), '')
+  await click('Done')
+  await click('Tools')
+  await click('Remove saved key')
+  await click('Save settings')
+  await page.getByText('Model settings saved.', { exact: true }).waitFor()
+  assert.equal(await button('Remove saved key').count(), 0)
+  const other = 'https://other.example/v1/chat/completions'
+  await page.evaluate((url) => window.changeServer(url), other)
+  assert.equal(await server.inputValue(), other)
+  await click('Use localhost')
+  assert.equal(await server.inputValue(), local)
+  await click('Save settings')
+  await page.getByText('Model settings saved.', { exact: true }).waitFor()
   await click('Done')
   assert.equal(await transform(), zoom)
   await click('Now')
   await page.getByRole('button', { name: 'Details' }).first().click()
+  assert.equal(await page.locator('.card .text').filter({ hasText: 'Remember' }).locator('svg').count(), 1)
+  await click('Edit tags & note')
+  await tags.fill('arc')
+  await suggestions.getByRole('option', { name: 'Archived' }).click()
+  assert.equal(await tags.inputValue(), 'Archived')
+  await click('Cancel')
   await click('Explore on map')
   await page.locator('.node[aria-pressed=true]').waitFor()
   assert.equal(await page.locator('.node[aria-pressed=true]').getAttribute('data-id'), '0')
@@ -352,6 +439,14 @@ try {
   await page.evaluate(() => window.focusSession('1'))
   assert.equal(await group.getAttribute('aria-expanded'), 'true')
   assert.match(await active.innerText(), /Cache tiles/)
+  await editFirst('Edit tags')
+  const presets = await suggestions.getByRole('option').allTextContents()
+  assert.ok(presets.includes('urgent') && presets.includes('blocked'))
+  await tags.fill('custom, #fo')
+  await suggestions.getByRole('option', { name: 'follow-up' }).click()
+  assert.equal(await tags.inputValue(), 'custom, follow-up')
+  await tags.press('Enter')
+  await button('#custom #follow-up').waitFor()
   assert.deepEqual(errors, [])
   console.log('Sidebar navigation, inline annotations, filters, map, bookmarks and Markdown passed')
 } finally {

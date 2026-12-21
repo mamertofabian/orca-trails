@@ -514,3 +514,203 @@ test('a pinned chat keeps its Trails alias without a stale tab prefix after clos
   assert.equal(saved.orcaTabTitle, undefined)
   await worker.deactivate()
 })
+
+test('model testing uses synthetic input, saving routes AI requests across restarts and reset restores loopback', async () => {
+  const host = mockHost()
+  const local = 'http://127.0.0.1:1234/v1/chat/completions'
+  const url = 'https://desktop.example.ts.net:9443/v1'
+  const remote = url + '/chat/completions'
+  const calls: string[] = []
+  const launch = () =>
+    mountWorker(
+      {
+        default(orca) {
+          return register(
+            orca,
+            async () => ({
+              sessions: [{ ...sessions[0], last: 'private reply', updatedAt: Date.now() }],
+              warnings: [],
+            }),
+            undefined,
+            undefined,
+            Date.now,
+            undefined,
+            (endpoint) => async (_, data, schema) => {
+              calls.push(endpoint)
+              if (calls.length === 1) assert.ok(!JSON.stringify(data).includes('private reply'))
+              if (schema) return { items: [{ source: 1, kind: 'progress', text: 'Progress' }] }
+              return { status: 'ready', terms: ['demo'], title: 'Demo', summary: 'Done' }
+            },
+          )
+        },
+      },
+      { host },
+    )
+  let worker = await launch()
+  assert.equal((await worker.request('trails.list')).modelUrl, local)
+  await worker.request('trails.model', { action: 'test', url })
+  assert.equal((await worker.request('trails.list')).modelUrl, local)
+  await worker.request('trails.model', { action: 'save', url })
+  assert.deepEqual(
+    worker.posts.filter((p) => p.event === 'trails.modelChanged').map((p) => p.payload),
+    [{ url: remote }],
+  )
+  await worker.deactivate()
+  worker = await launch()
+  assert.equal((await worker.request('trails.list')).modelUrl, remote)
+  await assert.rejects(worker.request('trails.model', { action: 'save', url: 'http://other' }))
+  await worker.request('trails.semantic', { query: 'demo', project: '' })
+  await worker.request('trails.title', { action: 'generate', id: 'a' })
+  await worker.request('trails.daily')
+  await worker.request('trails.summary', { id: 'a' })
+  await worker.request('trails.model', { action: 'save', url: local })
+  await worker.request('trails.semantic', { query: 'demo', project: '' })
+  assert.deepEqual(calls, [remote, remote, remote, remote, remote, local])
+  await worker.deactivate()
+})
+
+test('a server change stops a multi-part summary before sending its next excerpt', async () => {
+  const calls: string[] = []
+  const worker = await mountWorker(
+    {
+      default: (orca) =>
+        register(
+          orca,
+          async () => ({ sessions, warnings: [] }),
+          undefined,
+          undefined,
+          Date.now,
+          async function* (_session, _notes, model) {
+            await model!('Summarize', { part: 1 })
+            yield 'progress'
+            await model!('Summarize', { part: 2 })
+            return 'done'
+          },
+          (url) => async () => {
+            calls.push(url)
+            return { summary: 'Done' }
+          },
+        ),
+    },
+    { host: mockHost() },
+  )
+  const { cursor } = await worker.request('trails.summary', { id: 'a' })
+  await worker.request('trails.model', { action: 'save', url: 'https://new.example' })
+  await assert.rejects(worker.request('trails.summary', { id: 'a', cursor }), /Model URL changed/)
+  assert.deepEqual(calls, ['http://127.0.0.1:1234/v1/chat/completions'])
+  await worker.deactivate()
+})
+
+test('invalid saved addresses and offline servers never send data to a fallback', async () => {
+  const calls: string[] = []
+  const host = mockHost({ storage: { 'model-url': 'http://untrusted.example' } })
+  const worker = await mountWorker(
+    {
+      default: (orca) =>
+        register(
+          orca,
+          async () => ({ sessions: [{ ...sessions[0], last: 'Test reply' }], warnings: [] }),
+          undefined,
+          undefined,
+          Date.now,
+          undefined,
+          (url) => async () => {
+            calls.push(url)
+            throw Error('Model unavailable or timed out. Check ' + url)
+          },
+        ),
+    },
+    { host },
+  )
+  const search = () => worker.request('trails.semantic', { query: 'demo', project: '' })
+  assert.equal((await worker.request('trails.list')).modelUrl, '')
+  await assert.rejects(search(), /HTTPS/)
+  assert.deepEqual(calls, [])
+  await worker.request('trails.model', { action: 'save', url: 'https://offline.example' })
+  await assert.rejects(search(), /offline/)
+  assert.deepEqual(calls, ['https://offline.example/v1/chat/completions'])
+  await worker.request('trails.naming', { enabled: true })
+  const result = await worker.request('trails.batch')
+  assert.equal(result.naming.enabled, false)
+  assert.match(result.naming.issue, /Model unavailable/)
+  await worker.deactivate()
+})
+
+test('saved keys stay encrypted, follow only their exact endpoint and can be removed', async () => {
+  const host = mockHost()
+  const apiKey = 'synthetic-test-key'
+  const url = 'https://provider.example/api/v1'
+  const calls: { url: string; model?: string; key?: string }[] = []
+  const launch = () =>
+    mountWorker(
+      {
+        default: (orca) =>
+          register(
+            orca,
+            async () => ({ sessions, warnings: [] }),
+            undefined,
+            undefined,
+            Date.now,
+            undefined,
+            (url, model, key) => async () => {
+              calls.push({ url, model, key })
+              return { status: 'ready', terms: ['demo'] }
+            },
+          ),
+      },
+      { host },
+    )
+  let worker = await launch()
+  const input = { url, modelName: 'team/model', apiKey }
+  await worker.request('trails.model', { ...input, action: 'test' })
+  assert.deepEqual(host.data().secrets, {})
+  const saved = await worker.request('trails.model', { ...input, action: 'save' })
+  assert.equal(saved.hasKey, true)
+  assert.equal(Object.keys(host.data().secrets).length, 1)
+  assert.ok(!JSON.stringify([saved, worker.posts, host.data().storage]).includes(apiKey))
+  await worker.deactivate()
+  worker = await launch()
+  const list = await worker.request('trails.list')
+  assert.equal(list.modelName, 'team/model')
+  assert.equal(list.hasKey, true)
+  assert.ok(!JSON.stringify(list).includes(apiKey))
+  await worker.request('trails.semantic', { query: 'demo', project: '' })
+  assert.deepEqual(calls[1], { url: url + '/chat/completions', model: 'team/model', key: apiKey })
+  await assert.rejects(
+    worker.request('trails.model', {
+      action: 'test',
+      url: 'https://provider.example/other/v1',
+      reuseKey: true,
+    }),
+  )
+  await worker.request('trails.model', { action: 'test', url: 'https://other.example' })
+  assert.equal(calls.at(-1)?.key, undefined)
+  await worker.request('trails.model', { action: 'save', url })
+  assert.deepEqual(host.data().secrets, {})
+  await worker.request('trails.semantic', { query: 'demo', project: '' })
+  assert.equal(calls.at(-1)?.key, undefined)
+  await worker.deactivate()
+})
+
+test('failed keyring writes keep the prior server and do not expose credentials', async () => {
+  const host = mockHost({
+    results: {
+      'secrets.set': () => {
+        throw Error('synthetic-token')
+      },
+    },
+  })
+  const { worker, snapshot } = await start(host)
+  await assert.rejects(
+    worker.request('trails.model', {
+      action: 'save',
+      url: 'https://provider.example',
+      apiKey: 'synthetic-token',
+    }),
+    (error) => error instanceof Error && /keyring/.test(error.message) && !error.message.includes('synthetic-token'),
+  )
+  assert.equal((await worker.request('trails.list')).modelUrl, snapshot.modelUrl)
+  assert.deepEqual(host.data().secrets, {})
+  assert.ok(!JSON.stringify(host.data().storage).includes('synthetic-token'))
+  await worker.deactivate()
+})

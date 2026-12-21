@@ -174,7 +174,7 @@ export function titles(
       } catch (e) {
         const message = e instanceof Error ? e.message : 'Naming failed'
         failures.set(key(s), message)
-        if (/local model (unavailable|returned HTTP)|storage|quota|too large/i.test(message)) {
+        if (/model (unavailable|returned HTTP)|storage|quota|too large/i.test(message)) {
           enabled = false
           await orca.storage.set('auto-titles', false)
         }

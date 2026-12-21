@@ -71,8 +71,8 @@
     }
   }
   function L(n2, l3, u6, t3, i3, r3, o3, e3, f4, c3, a3) {
-    var s3, h2, p3, v4, y4, _4, g3 = t3 && t3.__k || w, m4 = l3.length;
-    for (f4 = T(u6, l3, g3, f4, m4), s3 = 0; s3 < m4; s3++) null != (p3 = u6.__k[s3]) && (h2 = -1 != p3.__i && g3[p3.__i] || d, p3.__i = s3, _4 = q(n2, p3, h2, i3, r3, o3, e3, f4, c3, a3), v4 = p3.__e, p3.ref && h2.ref != p3.ref && (h2.ref && J(h2.ref, null, p3), a3.push(p3.ref, p3.__c || v4, p3)), null == y4 && null != v4 && (y4 = v4), 4 & p3.__u ? (f4 = j(p3, f4, n2), h2.__e && (h2.__e = null)) : "function" == typeof p3.type && void 0 !== _4 ? f4 = _4 : v4 && (f4 = v4.nextSibling), p3.__u &= -7);
+    var s3, h2, p3, v4, y4, _4, g4 = t3 && t3.__k || w, m4 = l3.length;
+    for (f4 = T(u6, l3, g4, f4, m4), s3 = 0; s3 < m4; s3++) null != (p3 = u6.__k[s3]) && (h2 = -1 != p3.__i && g4[p3.__i] || d, p3.__i = s3, _4 = q(n2, p3, h2, i3, r3, o3, e3, f4, c3, a3), v4 = p3.__e, p3.ref && h2.ref != p3.ref && (h2.ref && J(h2.ref, null, p3), a3.push(p3.ref, p3.__c || v4, p3)), null == y4 && null != v4 && (y4 = v4), 4 & p3.__u ? (f4 = j(p3, f4, n2), h2.__e && (h2.__e = null)) : "function" == typeof p3.type && void 0 !== _4 ? f4 = _4 : v4 && (f4 = v4.nextSibling), p3.__u &= -7);
     return u6.__e = y4, f4;
   }
   function T(n2, l3, u6, t3, i3) {
@@ -325,6 +325,15 @@
     var u6 = s2(t2++, 7);
     return C2(u6.__H, r3) && (u6.__ = n2(), u6.__H = r3, u6.__h = n2), u6.__;
   }
+  function g2() {
+    var n2 = s2(t2++, 11);
+    if (!n2.__) {
+      for (var u6 = r2.__v; null !== u6 && !u6.__m && null !== u6.__; ) u6 = u6.__;
+      var i3 = u6.__m || (u6.__m = [0, 0]);
+      n2.__ = "P" + i3[0] + "-" + i3[1]++;
+    }
+    return n2.__;
+  }
   function j2() {
     for (var n2; n2 = f2.shift(); ) {
       var t3 = n2.__H;
@@ -472,6 +481,150 @@
     };
     setup2(ctx);
     repaint();
+  }
+
+  // node_modules/preact/jsx-runtime/dist/jsxRuntime.module.js
+  var f3 = 0;
+  function u3(e3, t3, n2, o3, i3, u6) {
+    t3 || (t3 = {});
+    var a3, c3, p3 = t3;
+    if ("ref" in p3) for (c3 in p3 = {}, t3) "ref" == c3 ? a3 = t3[c3] : p3[c3] = t3[c3];
+    var l3 = { type: e3, props: p3, key: n2, ref: a3, __k: null, __: null, __b: 0, __e: null, __c: null, constructor: void 0, __v: --f3, __i: -1, __u: 0, __source: i3, __self: u6 };
+    if ("function" == typeof e3 && (a3 = e3.defaultProps)) for (c3 in a3) void 0 === p3[c3] && (p3[c3] = a3[c3]);
+    return l.vnode && l.vnode(l3), l3;
+  }
+
+  // tag-input.tsx
+  var presets = ["blocked", "bug", "follow-up", "idea", "in-progress", "review", "testing", "urgent"];
+  function matches(value, caret, options) {
+    const start2 = value.slice(0, caret).lastIndexOf(",") + 1;
+    const comma = value.indexOf(",", caret);
+    const end = comma < 0 ? value.length : comma;
+    const normalize = (s3) => s3.trim().replace(/^#+/, "").trim().toLowerCase();
+    const prefix = normalize(value.slice(start2, end));
+    const otherTags = value.slice(0, start2) + value.slice(end);
+    const used = new Set(otherTags.split(",").map(normalize).filter(Boolean));
+    const choices = [];
+    if (used.size >= 16) return { start: start2, end, choices };
+    used.add(prefix);
+    for (const tag of options) {
+      const key = normalize(tag);
+      if (!key.startsWith(prefix) || used.has(key)) continue;
+      used.add(key);
+      choices.push(tag);
+    }
+    choices.sort((a3, b3) => a3.localeCompare(b3));
+    for (const tag of presets) {
+      if (tag.startsWith(prefix) && !used.has(tag)) choices.push(tag);
+    }
+    return { start: start2, end, choices };
+  }
+  function TagInput({ field: field2, options, keys }) {
+    const id = g2();
+    const [caret, setCaret] = d2(0);
+    const [expanded2, setExpanded] = d2(false);
+    const [index, setIndex] = d2(-1);
+    const [above, setAbove] = d2(false);
+    const value = field2.value ?? "";
+    const { start: start2, end, choices } = matches(value, caret, options);
+    const open2 = expanded2 && !field2.disabled && choices.length > 0;
+    const active = open2 && choices[index];
+    function show(input) {
+      setIndex(-1);
+      setExpanded(true);
+      setCaret(input.selectionStart ?? input.value.length);
+      const rect = input.getBoundingClientRect();
+      const region = input.closest("footer, #panel")?.getBoundingClientRect();
+      const below = (region?.bottom ?? window.innerHeight) - rect.bottom;
+      setAbove(below < 165 && below < rect.top - (region?.top ?? 0));
+    }
+    function hide() {
+      setExpanded(false);
+      setIndex(-1);
+    }
+    _2(() => {
+      if (active) document.getElementById(id + "-" + index)?.scrollIntoView({ block: "nearest" });
+    }, [active, index, id]);
+    function accept(tag) {
+      const left = value.slice(0, start2) + (start2 ? " " : "") + tag;
+      const next = left + value.slice(end);
+      hide();
+      setCaret(left.length);
+      field2.onChange?.(next);
+      const input = keys.ref.current;
+      if (input) {
+        input.value = next;
+        input.setSelectionRange(left.length, left.length);
+      }
+    }
+    return /* @__PURE__ */ u3("div", { class: "field tag-input", children: [
+      /* @__PURE__ */ u3("label", { for: id, children: field2.label }),
+      /* @__PURE__ */ u3(
+        "input",
+        {
+          id,
+          ref: keys.ref,
+          role: "combobox",
+          "aria-autocomplete": "list",
+          "aria-expanded": open2,
+          "aria-controls": open2 ? id + "-list" : void 0,
+          "aria-activedescendant": active ? id + "-" + index : void 0,
+          autoComplete: "off",
+          value,
+          disabled: field2.disabled,
+          placeholder: field2.placeholder,
+          onFocus: (e3) => show(e3.currentTarget),
+          onClick: (e3) => show(e3.currentTarget),
+          onBlur: hide,
+          onInput: (e3) => {
+            field2.onChange?.(e3.currentTarget.value);
+            show(e3.currentTarget);
+          },
+          onKeyUp: (e3) => {
+            if (["ArrowLeft", "ArrowRight", "Home", "End"].includes(e3.key)) show(e3.currentTarget);
+          },
+          onKeyDown: (e3) => {
+            if (e3.isComposing) return;
+            if (e3.key === "ArrowDown" || e3.key === "ArrowUp") {
+              e3.preventDefault();
+              if (!open2) show(e3.currentTarget);
+              const count = open2 ? choices.length : matches(value, e3.currentTarget.selectionStart ?? value.length, options).choices.length;
+              if (count)
+                setIndex(
+                  e3.key === "ArrowDown" ? (index + 1) % count : index <= 0 ? count - 1 : index - 1
+                );
+            } else if (active && (e3.key === "Enter" || e3.key === "Tab" && !e3.shiftKey)) {
+              e3.preventDefault();
+              accept(active);
+            } else if (open2 && e3.key === "Escape") {
+              e3.preventDefault();
+              hide();
+            } else keys.onKeyDown(e3);
+          }
+        }
+      ),
+      open2 && /* @__PURE__ */ u3(
+        "div",
+        {
+          role: "listbox",
+          id: id + "-list",
+          "aria-label": "Tag suggestions",
+          class: "tag-options" + (above ? " above" : ""),
+          children: choices.map((tag, i3) => /* @__PURE__ */ u3(
+            "div",
+            {
+              role: "option",
+              "aria-label": tag,
+              id: id + "-" + i3,
+              "aria-selected": index === i3,
+              onMouseDown: (e3) => e3.preventDefault(),
+              onClick: () => accept(tag),
+              children: tag
+            }
+          ))
+        }
+      )
+    ] });
   }
 
   // node_modules/marked/lib/marked.esm.js
@@ -950,7 +1103,7 @@ ${c3}` : c3;
       }
     }
   };
-  var x2 = class u3 {
+  var x2 = class u4 {
     tokens;
     options;
     state;
@@ -965,10 +1118,10 @@ ${c3}` : c3;
       return { block: B3, inline: E2 };
     }
     static lex(e3, t3) {
-      return new u3(t3).lex(e3);
+      return new u4(t3).lex(e3);
     }
     static lexInline(e3, t3) {
-      return new u3(t3).inlineTokens(e3);
+      return new u4(t3).inlineTokens(e3);
     }
     lex(e3) {
       e3 = e3.replace(m3.carriageReturn, `
@@ -1309,7 +1462,7 @@ ${e3}</tr>
       return e3;
     }
   };
-  var b2 = class u4 {
+  var b2 = class u5 {
     options;
     renderer;
     textRenderer;
@@ -1317,10 +1470,10 @@ ${e3}</tr>
       this.options = e3 || O2, this.options.renderer = this.options.renderer || new y3(), this.renderer = this.options.renderer, this.renderer.options = this.options, this.renderer.parser = this, this.textRenderer = new $2();
     }
     static parse(e3, t3) {
-      return new u4(t3).parse(e3);
+      return new u5(t3).parse(e3);
     }
     static parseInline(e3, t3) {
-      return new u4(t3).parseInline(e3);
+      return new u5(t3).parseInline(e3);
     }
     parse(e3) {
       this.renderer.parser = this;
@@ -1650,35 +1803,35 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
     }
   };
   var L2 = new D3();
-  function g2(u6, e3) {
+  function g3(u6, e3) {
     return L2.parse(u6, e3);
   }
-  g2.options = g2.setOptions = function(u6) {
-    return L2.setOptions(u6), g2.defaults = L2.defaults, G2(g2.defaults), g2;
+  g3.options = g3.setOptions = function(u6) {
+    return L2.setOptions(u6), g3.defaults = L2.defaults, G2(g3.defaults), g3;
   };
-  g2.getDefaults = M;
-  g2.defaults = O2;
-  g2.use = function(...u6) {
-    return L2.use(...u6), g2.defaults = L2.defaults, G2(g2.defaults), g2;
+  g3.getDefaults = M;
+  g3.defaults = O2;
+  g3.use = function(...u6) {
+    return L2.use(...u6), g3.defaults = L2.defaults, G2(g3.defaults), g3;
   };
-  g2.walkTokens = function(u6, e3) {
+  g3.walkTokens = function(u6, e3) {
     return L2.walkTokens(u6, e3);
   };
-  g2.parseInline = L2.parseInline;
-  g2.Parser = b2;
-  g2.parser = b2.parse;
-  g2.Renderer = y3;
-  g2.TextRenderer = $2;
-  g2.Lexer = x2;
-  g2.lexer = x2.lex;
-  g2.Tokenizer = w3;
-  g2.Hooks = P2;
-  g2.parse = g2;
-  var Qt = g2.options;
-  var jt = g2.setOptions;
-  var Ft = g2.use;
-  var Ut = g2.walkTokens;
-  var Kt = g2.parseInline;
+  g3.parseInline = L2.parseInline;
+  g3.Parser = b2;
+  g3.parser = b2.parse;
+  g3.Renderer = y3;
+  g3.TextRenderer = $2;
+  g3.Lexer = x2;
+  g3.lexer = x2.lex;
+  g3.Tokenizer = w3;
+  g3.Hooks = P2;
+  g3.parse = g3;
+  var Qt = g3.options;
+  var jt = g3.setOptions;
+  var Ft = g3.use;
+  var Ut = g3.walkTokens;
+  var Kt = g3.parseInline;
   var Xt = b2.parse;
   var Jt = x2.lex;
 
@@ -1761,17 +1914,6 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
     }
   }
 
-  // node_modules/preact/jsx-runtime/dist/jsxRuntime.module.js
-  var f3 = 0;
-  function u5(e3, t3, n2, o3, i3, u6) {
-    t3 || (t3 = {});
-    var a3, c3, p3 = t3;
-    if ("ref" in p3) for (c3 in p3 = {}, t3) "ref" == c3 ? a3 = t3[c3] : p3[c3] = t3[c3];
-    var l3 = { type: e3, props: p3, key: n2, ref: a3, __k: null, __: null, __b: 0, __e: null, __c: null, constructor: void 0, __v: --f3, __i: -1, __u: 0, __source: i3, __self: u6 };
-    if ("function" == typeof e3 && (a3 = e3.defaultProps)) for (c3 in a3) void 0 === p3[c3] && (p3[c3] = a3[c3]);
-    return l.vnode && l.vnode(l3), l3;
-  }
-
   // components.tsx
   var gap = { none: 0, xs: 4, sm: 8, md: 12, lg: 16 };
   function Box({
@@ -1806,7 +1948,7 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
       padding: gap[padding2] + "px " + gap[paddingX] + "px",
       overflowY: scroll === "y" ? "auto" : void 0
     };
-    return /* @__PURE__ */ u5(
+    return /* @__PURE__ */ u3(
       "div",
       {
         class: [
@@ -1823,13 +1965,13 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
     );
   }
   function Stack(p3) {
-    return /* @__PURE__ */ u5(Box, { gap: "sm", ...p3 });
+    return /* @__PURE__ */ u3(Box, { gap: "sm", ...p3 });
   }
   function Row(p3) {
-    return /* @__PURE__ */ u5(Box, { direction: "row", align: "center", gap: "sm", ...p3 });
+    return /* @__PURE__ */ u3(Box, { direction: "row", align: "center", gap: "sm", ...p3 });
   }
   function Grid(p3) {
-    return /* @__PURE__ */ u5("div", { class: "grid", children: p3.children });
+    return /* @__PURE__ */ u3("div", { class: "grid", children: p3.children });
   }
   function Text({
     children,
@@ -1837,25 +1979,29 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
     size = "md",
     weight,
     muted,
-    truncate
+    truncate,
+    icon
   }) {
-    return /* @__PURE__ */ u5(
+    return /* @__PURE__ */ u3(
       "span",
       {
         class: ["text", tone, size, weight, muted && "muted", truncate && "truncate"].filter(Boolean).join(" "),
-        children
+        children: [
+          icon && /* @__PURE__ */ u3(Icon, { name: icon }),
+          children
+        ]
       }
     );
   }
   function Heading({ level = 1, children }) {
     const Tag = level === 1 ? "h1" : level === 2 ? "h2" : "h3";
-    return /* @__PURE__ */ u5(Tag, { children });
+    return /* @__PURE__ */ u3(Tag, { children });
   }
   function Badge({ children, tone = "neutral" }) {
-    return /* @__PURE__ */ u5("span", { class: "badge " + tone, children });
+    return /* @__PURE__ */ u3("span", { class: "badge " + tone, children });
   }
   function Separator() {
-    return /* @__PURE__ */ u5("hr", {});
+    return /* @__PURE__ */ u3("hr", {});
   }
   var paths = {
     refresh: "M3 12a9 9 0 0 1 15-6.7L21 8m0-5v5h-5M21 12a9 9 0 0 1-15 6.7L3 16m0 5v-5h5",
@@ -1875,7 +2021,7 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
     star: "M12 2L15 9L22 10L17 15L18 22L12 18L6 22L7 15L2 10L9 9Z"
   };
   function Icon({ name: name2 }) {
-    return name2 && paths[name2] ? /* @__PURE__ */ u5("svg", { class: "icon", viewBox: "0 0 24 24", "aria-hidden": "true", children: /* @__PURE__ */ u5("path", { d: paths[name2] }) }) : null;
+    return name2 && paths[name2] ? /* @__PURE__ */ u3("svg", { class: "icon", viewBox: "0 0 24 24", "aria-hidden": "true", children: /* @__PURE__ */ u3("path", { d: paths[name2] }) }) : null;
   }
   function Button({
     children,
@@ -1888,7 +2034,7 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
     onPress,
     label
   }) {
-    return /* @__PURE__ */ u5(
+    return /* @__PURE__ */ u3(
       "button",
       {
         class: ["action", variant, size, tone, label && "icon-only"].filter(Boolean).join(" "),
@@ -1897,31 +2043,31 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
         "aria-label": label,
         onClick: () => onPress?.(),
         children: [
-          /* @__PURE__ */ u5(Icon, { name: icon }),
-          typeof children === "string" ? /* @__PURE__ */ u5("span", { children }) : children
+          /* @__PURE__ */ u3(Icon, { name: icon }),
+          typeof children === "string" ? /* @__PURE__ */ u3("span", { children }) : children
         ]
       }
     );
   }
   var IconButton = Button;
   function Spinner({ label }) {
-    return /* @__PURE__ */ u5("span", { role: "status", "aria-label": label, class: "spinner", children: /* @__PURE__ */ u5(Icon, { name: "refresh" }) });
+    return /* @__PURE__ */ u3("span", { role: "status", "aria-label": label, class: "spinner", children: /* @__PURE__ */ u3(Icon, { name: "refresh" }) });
   }
   function Card({ title, description, children }) {
-    return /* @__PURE__ */ u5("section", { class: "card", children: [
-      title && /* @__PURE__ */ u5("strong", { children: title }),
-      description && /* @__PURE__ */ u5("small", { children: description }),
+    return /* @__PURE__ */ u3("section", { class: "card", children: [
+      title && /* @__PURE__ */ u3("strong", { children: title }),
+      description && /* @__PURE__ */ u3("small", { children: description }),
       children
     ] });
   }
   function Callout({ tone, title, children }) {
-    return /* @__PURE__ */ u5("section", { role: "status", class: "card " + tone, children: [
-      title && /* @__PURE__ */ u5("strong", { children: title }),
+    return /* @__PURE__ */ u3("section", { role: "status", class: "card " + tone, children: [
+      title && /* @__PURE__ */ u3("strong", { children: title }),
       children
     ] });
   }
   function List({ label, children }) {
-    return /* @__PURE__ */ u5("div", { "aria-label": label, class: "list", children });
+    return /* @__PURE__ */ u3("div", { "aria-label": label, class: "list", children });
   }
   function ListItem({
     title,
@@ -1933,21 +2079,21 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
     current,
     sessionStatus
   }) {
-    const content = /* @__PURE__ */ u5(S, { children: [
-      /* @__PURE__ */ u5(Icon, { name: icon }),
-      /* @__PURE__ */ u5("span", { class: "entry-copy", children: [
+    const content = /* @__PURE__ */ u3(S, { children: [
+      /* @__PURE__ */ u3(Icon, { name: icon }),
+      /* @__PURE__ */ u3("span", { class: "entry-copy", children: [
         title,
-        description && /* @__PURE__ */ u5("small", { children: [
+        description && /* @__PURE__ */ u3("small", { children: [
           description,
-          sessionStatus && /* @__PURE__ */ u5(S, { children: [
+          sessionStatus && /* @__PURE__ */ u3(S, { children: [
             " \xB7 ",
-            /* @__PURE__ */ u5("span", { class: "session-status", children: sessionStatus })
+            /* @__PURE__ */ u3("span", { class: "session-status", children: sessionStatus })
           ] })
         ] }),
         children
       ] })
     ] });
-    return onPress ? /* @__PURE__ */ u5("button", { class: "entry", "aria-current": current, disabled, onClick: () => onPress(), children: content }) : /* @__PURE__ */ u5("div", { class: "entry", children: content });
+    return onPress ? /* @__PURE__ */ u3("button", { class: "entry", "aria-current": current, disabled, onClick: () => onPress(), children: content }) : /* @__PURE__ */ u3("div", { class: "entry", children: content });
   }
   function field(p3) {
     return { "aria-label": p3.label, disabled: p3.disabled, value: p3.value ?? p3.defaultValue ?? "" };
@@ -1976,14 +2122,17 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
     };
   }
   function Input(p3) {
-    return /* @__PURE__ */ u5("label", { class: "field", children: [
+    const keys = useEditorKeys(p3);
+    if (p3.tagOptions) return /* @__PURE__ */ u3(TagInput, { options: p3.tagOptions, field: p3, keys });
+    return /* @__PURE__ */ u3("label", { class: "field", children: [
       !p3.labelHidden && p3.label,
-      /* @__PURE__ */ u5(
+      /* @__PURE__ */ u3(
         "input",
         {
           ...field(p3),
-          ...useEditorKeys(p3),
+          ...keys,
           type: p3.type,
+          autoComplete: p3.type === "password" ? "new-password" : void 0,
           readOnly: !p3.onChange,
           placeholder: p3.placeholder,
           maxLength: p3.maxLength,
@@ -1993,9 +2142,9 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
     ] });
   }
   function Textarea(p3) {
-    return /* @__PURE__ */ u5("label", { class: "field", children: [
+    return /* @__PURE__ */ u3("label", { class: "field", children: [
       !p3.labelHidden && p3.label,
-      /* @__PURE__ */ u5(
+      /* @__PURE__ */ u3(
         "textarea",
         {
           ...field(p3),
@@ -2009,8 +2158,8 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
     ] });
   }
   function Checkbox(p3) {
-    return /* @__PURE__ */ u5("label", { class: "check", children: [
-      /* @__PURE__ */ u5(
+    return /* @__PURE__ */ u3("label", { class: "check", children: [
+      /* @__PURE__ */ u3(
         "input",
         {
           type: "checkbox",
@@ -2023,16 +2172,16 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
     ] });
   }
   function Select(p3) {
-    return /* @__PURE__ */ u5("label", { class: "field", children: [
+    return /* @__PURE__ */ u3("label", { class: "field", children: [
       !p3.labelHidden && p3.label,
-      /* @__PURE__ */ u5("select", { ...field(p3), onChange: (e3) => p3.onChange?.(e3.currentTarget.value), children: p3.options.map((o3) => /* @__PURE__ */ u5("option", { value: o3.value, disabled: o3.disabled, children: o3.label }, o3.value)) })
+      /* @__PURE__ */ u3("select", { ...field(p3), onChange: (e3) => p3.onChange?.(e3.currentTarget.value), children: p3.options.map((o3) => /* @__PURE__ */ u3("option", { value: o3.value, disabled: o3.disabled, children: o3.label }, o3.value)) })
     ] });
   }
   function Collapsible(p3) {
     const [expanded2, setExpanded] = d2(p3.defaultOpen ?? false);
     const open2 = p3.open ?? expanded2;
-    return /* @__PURE__ */ u5("div", { class: "disclosure", children: [
-      /* @__PURE__ */ u5(
+    return /* @__PURE__ */ u3("div", { class: "disclosure", children: [
+      /* @__PURE__ */ u3(
         "button",
         {
           class: "entry",
@@ -2041,13 +2190,13 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
             setExpanded(!open2);
             p3.onChange?.(!open2);
           },
-          children: /* @__PURE__ */ u5("span", { class: "entry-copy", children: [
-            /* @__PURE__ */ u5("strong", { children: [
+          children: /* @__PURE__ */ u3("span", { class: "entry-copy", children: [
+            /* @__PURE__ */ u3("strong", { children: [
               p3.title,
               " ",
               open2 ? "\u2304" : "\u203A"
             ] }),
-            p3.description && /* @__PURE__ */ u5("small", { children: p3.description })
+            p3.description && /* @__PURE__ */ u3("small", { children: p3.description })
           ] })
         }
       ),
@@ -2089,9 +2238,9 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
           );
           entries[entries.indexOf(button) + (direction === "ArrowUp" ? -1 : 1)]?.focus();
         }
-        return /* @__PURE__ */ u5("li", { children: [
-          /* @__PURE__ */ u5("div", { class: "tree-row", children: [
-            !!children?.length && /* @__PURE__ */ u5(
+        return /* @__PURE__ */ u3("li", { children: [
+          /* @__PURE__ */ u3("div", { class: "tree-row", children: [
+            !!children?.length && /* @__PURE__ */ u3(
               "button",
               {
                 "aria-label": "Toggle " + item.label,
@@ -2101,7 +2250,7 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
                 children: expanded2 ? "\u2304" : "\u203A"
               }
             ),
-            /* @__PURE__ */ u5(
+            /* @__PURE__ */ u3(
               "button",
               {
                 class: "entry",
@@ -2109,18 +2258,18 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
                 "aria-expanded": branch ? expanded2 : void 0,
                 onKeyDown: move,
                 onClick: () => group ? toggle() : p3.onSelect?.({ key }),
-                children: /* @__PURE__ */ u5("span", { class: "entry-copy", children: [
+                children: /* @__PURE__ */ u3("span", { class: "entry-copy", children: [
                   item.label,
-                  /* @__PURE__ */ u5("small", { children: item.description })
+                  /* @__PURE__ */ u3("small", { children: item.description })
                 ] })
               }
             )
           ] }),
-          expanded2 && children && /* @__PURE__ */ u5("ul", { children: rows2(children) })
+          expanded2 && children && /* @__PURE__ */ u3("ul", { children: rows2(children) })
         ] }, key);
       });
     }
-    return /* @__PURE__ */ u5("ul", { class: "tree", "aria-label": p3.label, children: rows2(p3.items) });
+    return /* @__PURE__ */ u3("ul", { class: "tree", "aria-label": p3.label, children: rows2(p3.items) });
   }
 
   // ../src/reply-render.tsx
@@ -2168,7 +2317,7 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
     return parts;
   }
   function replyMarkdown(content) {
-    return /* @__PURE__ */ u5(Stack, { gap: "none", children: markdownParts(content).map((part) => /* @__PURE__ */ u5(Markdown, { content: part })) });
+    return /* @__PURE__ */ u3(Stack, { gap: "none", children: markdownParts(content).map((part) => /* @__PURE__ */ u3(Markdown, { content: part })) });
   }
 
   // ../src/marks.ts
@@ -2313,11 +2462,11 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
     return localTime.format(date);
   }
   function references(text) {
-    const matches = text.toLowerCase().match(
+    const matches2 = text.toLowerCase().match(
       /\b[\w-]+(?:\.[\w-]+)*\.(?:ya?ml|tsx?|jsx?|py|md|json|cs|rs|go|sql)\b|\b[a-z]{2,12}-\d+\b|\b(?:pr|issue|ticket|task|work item)\s*[#!]?\d+\b|(?:^|\s)[#!]\d{2,}\b/g
     ) ?? [];
     return new Set(
-      matches.map((x3) => x3.trim()).filter(
+      matches2.map((x3) => x3.trim()).filter(
         (x3) => !/^(?:readme|agents|claude|index|main|package|tsconfig|config|settings|app|setup|package-lock)\./.test(
           x3
         )
@@ -2388,12 +2537,12 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
       hash = Math.imul(hash ^ name2.charCodeAt(i3), 16777619) >>> 0;
     }
     const tint = !name2 || name2 === "no project" ? "muted" : tints[hash % tints.length];
-    return /* @__PURE__ */ u5(Box, { background: tint, radius: "full", paddingX: "sm", height: 22, justify: "center", children: /* @__PURE__ */ u5(Text, { size: "xs", weight: "semibold", truncate: true, children: project2 }) });
+    return /* @__PURE__ */ u3(Box, { background: tint, radius: "full", paddingX: "sm", height: 22, justify: "center", children: /* @__PURE__ */ u3(Text, { size: "xs", weight: "semibold", truncate: true, children: project2 }) });
   }
   function locationRow(s3) {
-    return /* @__PURE__ */ u5(Row, { gap: "sm", wrap: true, align: "center", children: [
+    return /* @__PURE__ */ u3(Row, { gap: "sm", wrap: true, align: "center", children: [
       projectPill(s3.project),
-      /* @__PURE__ */ u5(Text, { weight: "medium", size: "sm", children: refLabel(s3) })
+      /* @__PURE__ */ u3(Text, { weight: "medium", size: "sm", children: refLabel(s3) })
     ] });
   }
 
@@ -2412,7 +2561,7 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
   }
   var saving = atom(false);
   function starButton(id, marked, edit3, compact = false) {
-    return /* @__PURE__ */ u5(
+    return /* @__PURE__ */ u3(
       Button,
       {
         size: "sm",
@@ -2435,7 +2584,9 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
       note: current?.note ?? mark?.note ?? ""
     });
   }
-  function editor(writing, edit3, mark, slot) {
+  function editor(writing, edit3, marks, slot) {
+    const mark = marks?.[writing.id];
+    const tagOptions = Object.values(marks ?? {}).flatMap((entry) => entry.tags ?? []);
     const target = mark?.tags?.length ? mark.note ? "tags and note" : "tags" : mark?.note ? "note" : "";
     const prompt = target && clearPrompt(writing, mark, slot, edit3, target);
     const { id } = writing;
@@ -2464,6 +2615,7 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
       if (!read(saving)) writeDraft(id);
     };
     const field2 = (key) => ({
+      ...key === "tags" ? { tagOptions } : {},
       value: writing[key],
       disabled: read(saving) || Boolean(prompt),
       focusRequest: writing.focus?.field === key ? writing.focus : void 0,
@@ -2471,9 +2623,9 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
       onChange: (value) => writeDraft(id, { ...read(drafts)[id], error: void 0, [key]: value }),
       onSubmit: () => save(read(drafts)[id])
     });
-    return /* @__PURE__ */ u5(Stack, { gap: "xs", children: [
-      /* @__PURE__ */ u5(Input, { label: "Tags", placeholder: "review, audio, blocked", ...field2("tags") }),
-      /* @__PURE__ */ u5(
+    return /* @__PURE__ */ u3(Stack, { gap: "xs", children: [
+      /* @__PURE__ */ u3(Input, { label: "Tags", placeholder: "review, audio, blocked", ...field2("tags") }),
+      /* @__PURE__ */ u3(
         Textarea,
         {
           label: "Note",
@@ -2483,15 +2635,15 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
           ...field2("note")
         }
       ),
-      prompt || /* @__PURE__ */ u5(Stack, { gap: "xs", children: [
-        /* @__PURE__ */ u5(Text, { muted: true, size: "xs", children: writing.slot ? "Comma-separated tags \xB7 Enter to save tags \xB7 Ctrl+Enter in notes \xB7 Esc to cancel" : "Separate tags with commas. Saved only in Trails." }),
-        writing.error && /* @__PURE__ */ u5(Text, { size: "xs", tone: "danger", children: writing.error }),
-        /* @__PURE__ */ u5(Row, { wrap: true, gap: "xs", justify: "between", children: [
-          /* @__PURE__ */ u5(Row, { gap: "xs", children: [
-            /* @__PURE__ */ u5(Button, { size: "sm", disabled: read(saving), onPress: () => save(writing), children: "Save" }),
-            /* @__PURE__ */ u5(Button, { size: "sm", variant: "ghost", disabled: read(saving), onPress: cancel, children: "Cancel" })
+      prompt || /* @__PURE__ */ u3(Stack, { gap: "xs", children: [
+        /* @__PURE__ */ u3(Text, { muted: true, size: "xs", children: writing.slot ? "Comma-separated tags \xB7 Enter to save tags \xB7 Ctrl+Enter in notes \xB7 Esc to cancel" : "Separate tags with commas. Saved only in Trails." }),
+        writing.error && /* @__PURE__ */ u3(Text, { size: "xs", tone: "danger", children: writing.error }),
+        /* @__PURE__ */ u3(Row, { wrap: true, gap: "xs", justify: "between", children: [
+          /* @__PURE__ */ u3(Row, { gap: "xs", children: [
+            /* @__PURE__ */ u3(Button, { size: "sm", disabled: read(saving), onPress: () => save(writing), children: "Save" }),
+            /* @__PURE__ */ u3(Button, { size: "sm", variant: "ghost", disabled: read(saving), onPress: cancel, children: "Cancel" })
           ] }),
-          target && /* @__PURE__ */ u5(
+          target && /* @__PURE__ */ u3(
             Button,
             {
               size: "xs",
@@ -2527,25 +2679,26 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
         set(saving, false);
       }
     }
-    return /* @__PURE__ */ u5(Stack, { gap: "xs", children: [
-      /* @__PURE__ */ u5(Text, { weight: "medium", children: [
+    return /* @__PURE__ */ u3(Stack, { gap: "xs", children: [
+      /* @__PURE__ */ u3(Text, { weight: "medium", children: [
         "Clear this session\u2019s ",
         target,
         "?"
       ] }),
-      changed && /* @__PURE__ */ u5(Text, { size: "xs", tone: "warning", children: "Unsaved edits will also be discarded." }),
-      request2.error && /* @__PURE__ */ u5(Text, { size: "xs", tone: "danger", children: request2.error }),
-      /* @__PURE__ */ u5(Row, { children: [
-        /* @__PURE__ */ u5(Button, { size: "sm", variant: "ghost", disabled: read(saving), onPress: cancelClear, children: "Cancel" }),
-        /* @__PURE__ */ u5(Button, { size: "sm", tone: "danger", disabled: read(saving), onPress: confirmClear, children: target === "tags and note" ? "Clear both" : "Confirm clear" })
+      changed && /* @__PURE__ */ u3(Text, { size: "xs", tone: "warning", children: "Unsaved edits will also be discarded." }),
+      request2.error && /* @__PURE__ */ u3(Text, { size: "xs", tone: "danger", children: request2.error }),
+      /* @__PURE__ */ u3(Row, { children: [
+        /* @__PURE__ */ u3(Button, { size: "sm", variant: "ghost", disabled: read(saving), onPress: cancelClear, children: "Cancel" }),
+        /* @__PURE__ */ u3(Button, { size: "sm", tone: "danger", disabled: read(saving), onPress: confirmClear, children: target === "tags and note" ? "Clear both" : "Confirm clear" })
       ] })
     ] });
   }
   var actionRow = { gap: "none", className: "annotation-actions" };
+  var noteIcon = { icon: "file-text" };
   var previews = { gap: "none", align: "start", className: "annotation-previews" };
   function annotationButtons(id, mark, slot) {
-    return /* @__PURE__ */ u5(Row, { ...actionRow, children: [
-      /* @__PURE__ */ u5(
+    return /* @__PURE__ */ u3(Row, { ...actionRow, children: [
+      /* @__PURE__ */ u3(
         IconButton,
         {
           size: "xs",
@@ -2555,7 +2708,7 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
           onPress: () => begin(id, mark, slot, "tags")
         }
       ),
-      /* @__PURE__ */ u5(
+      /* @__PURE__ */ u3(
         IconButton,
         {
           size: "xs",
@@ -2567,12 +2720,13 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
       )
     ] });
   }
-  function inlineAnnotations(id, mark, slot, edit3) {
+  function inlineAnnotations(id, marks, slot, edit3) {
+    const mark = marks?.[id];
     const draft2 = read(drafts)[id];
-    if (draft2?.slot === slot) return editor(draft2, edit3, mark, slot);
+    if (draft2?.slot === slot) return editor(draft2, edit3, marks, slot);
     if (!mark?.tags?.length && !mark?.note) return null;
-    return /* @__PURE__ */ u5(Stack, { ...previews, children: [
-      !!mark.tags?.length && /* @__PURE__ */ u5(
+    return /* @__PURE__ */ u3(Stack, { ...previews, children: [
+      !!mark.tags?.length && /* @__PURE__ */ u3(
         Button,
         {
           variant: "ghost",
@@ -2583,11 +2737,12 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
           children: mark.tags.map((tag) => "#" + tag).join("  ")
         }
       ),
-      mark.note && /* @__PURE__ */ u5(
+      mark.note && /* @__PURE__ */ u3(
         Button,
         {
           variant: "ghost",
           size: "xs",
+          icon: "file-text",
           tooltip: "Edit note",
           onPress: () => begin(id, mark, slot, "note"),
           children: mark.note.slice(0, 200) + (mark.note.length > 200 ? "\u2026" : "")
@@ -2595,10 +2750,10 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
       )
     ] });
   }
-  function selectedAnnotations(id, mark, slot, edit3) {
-    return /* @__PURE__ */ u5(Stack, { gap: "xs", children: [
-      annotationButtons(id, mark, slot),
-      inlineAnnotations(id, mark, slot, edit3)
+  function selectedAnnotations(id, marks, slot, edit3) {
+    return /* @__PURE__ */ u3(Stack, { gap: "xs", children: [
+      annotationButtons(id, marks?.[id], slot),
+      inlineAnnotations(id, marks, slot, edit3)
     ] });
   }
   function annotations(s3, data, edit3, choose2) {
@@ -2610,9 +2765,9 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
     );
     const children = data.trail.links.filter((e3) => e3.parent === s3.id);
     const parents = data.trail.links.filter((e3) => e3.child === s3.id);
-    return /* @__PURE__ */ u5(Stack, { gap: "xs", children: [
-      /* @__PURE__ */ u5(Row, { wrap: true, gap: "xs", children: [
-        (assigned || mark?.resume) && /* @__PURE__ */ u5(
+    return /* @__PURE__ */ u3(Stack, { gap: "xs", children: [
+      /* @__PURE__ */ u3(Row, { wrap: true, gap: "xs", children: [
+        (assigned || mark?.resume) && /* @__PURE__ */ u3(
           Button,
           {
             size: "sm",
@@ -2622,32 +2777,32 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
             children: mark?.resume ? "Clear return point" : "Resume here"
           }
         ),
-        writing?.id !== s3.id && /* @__PURE__ */ u5(Button, { size: "sm", variant: "ghost", onPress: () => begin(s3.id, mark), children: mark?.note || mark?.tags ? "Edit tags & note" : "Add tags & note" })
+        writing?.id !== s3.id && /* @__PURE__ */ u3(Button, { size: "sm", variant: "ghost", onPress: () => begin(s3.id, mark), children: mark?.note || mark?.tags ? "Edit tags & note" : "Add tags & note" })
       ] }),
-      mark?.resume ? /* @__PURE__ */ u5(Text, { tone: "accent", size: "xs", children: [
+      mark?.resume ? /* @__PURE__ */ u3(Text, { tone: "accent", size: "xs", children: [
         "Return point for ",
         s3.project
-      ] }) : other ? /* @__PURE__ */ u5(Button, { size: "xs", variant: "ghost", onPress: () => choose2(other.id), children: [
+      ] }) : other ? /* @__PURE__ */ u3(Button, { size: "xs", variant: "ghost", onPress: () => choose2(other.id), children: [
         "Return point \xB7 ",
         sessionLabel(other).slice(0, 72)
-      ] }) : assigned && /* @__PURE__ */ u5(Text, { size: "xs", muted: true, children: [
+      ] }) : assigned && /* @__PURE__ */ u3(Text, { size: "xs", muted: true, children: [
         "Resume here keeps this session at the top of Now for ",
         s3.project,
         "."
       ] }),
-      writing?.id === s3.id ? editor(writing, edit3, mark, "details") : /* @__PURE__ */ u5(Stack, { gap: "xs", children: [
+      writing?.id === s3.id ? editor(writing, edit3, data.trail.marks, "details") : /* @__PURE__ */ u3(Stack, { gap: "xs", children: [
         tagLine(mark),
-        mark?.note && /* @__PURE__ */ u5(Card, { title: "Your note", children: /* @__PURE__ */ u5(Text, { children: mark.note }) })
+        mark?.note && /* @__PURE__ */ u3(Card, { title: "Your note", children: /* @__PURE__ */ u3(Text, { ...noteIcon, children: mark.note }) })
       ] }),
-      parents.length > 0 && /* @__PURE__ */ u5(Text, { muted: true, size: "xs", children: "From" }),
-      parents.map((l3) => /* @__PURE__ */ u5(Button, { variant: "ghost", size: "sm", onPress: () => choose2(l3.parent), children: [
+      parents.length > 0 && /* @__PURE__ */ u3(Text, { muted: true, size: "xs", children: "From" }),
+      parents.map((l3) => /* @__PURE__ */ u3(Button, { variant: "ghost", size: "sm", onPress: () => choose2(l3.parent), children: [
         "\u2196 ",
         sessionLabel(data.sessions.find((p3) => p3.id === l3.parent)).slice(0, 72)
       ] })),
-      children.length > 0 && /* @__PURE__ */ u5(Text, { muted: true, size: "xs", children: "Continued in" }),
+      children.length > 0 && /* @__PURE__ */ u3(Text, { muted: true, size: "xs", children: "Continued in" }),
       children.map((l3) => {
         const child = data.sessions.find((x3) => x3.id === l3.child);
-        return child && /* @__PURE__ */ u5(Button, { variant: "ghost", size: "sm", onPress: () => choose2(child.id), children: [
+        return child && /* @__PURE__ */ u3(Button, { variant: "ghost", size: "sm", onPress: () => choose2(child.id), children: [
           "\u21B3 ",
           sessionLabel(child).slice(0, 65),
           " \xB7 ",
@@ -2658,47 +2813,46 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
     ] });
   }
   function tagLine(mark) {
-    return mark?.tags?.length ? /* @__PURE__ */ u5(Text, { size: "xs", tone: "accent", children: mark.tags.map((t3) => "#" + t3).join("  ") }) : null;
+    return mark?.tags?.length ? /* @__PURE__ */ u3(Text, { size: "xs", tone: "accent", children: mark.tags.map((t3) => "#" + t3).join("  ") }) : null;
   }
-  function returnPoints(data, matches, choose2, project2, edit3) {
-    const points = matches.filter((s3) => data.trail.marks?.[s3.id]?.resume).sort((a3, b3) => a3.project.localeCompare(b3.project));
+  function returnPoints(data, matches2, choose2, project2, edit3) {
+    const points = matches2.filter((s3) => data.trail.marks?.[s3.id]?.resume).sort((a3, b3) => a3.project.localeCompare(b3.project));
     if (!points.length && project2) {
-      const last = data.trail.visits.map((v4) => matches.find((s3) => s3.id === v4.id)).find(Boolean);
+      const last = data.trail.visits.map((v4) => matches2.find((s3) => s3.id === v4.id)).find(Boolean);
       if (last)
-        return /* @__PURE__ */ u5(Card, { children: [
-          /* @__PURE__ */ u5(Text, { muted: true, size: "xs", children: [
+        return /* @__PURE__ */ u3(Card, { children: [
+          /* @__PURE__ */ u3(Text, { muted: true, size: "xs", children: [
             "Last visited in ",
             project2
           ] }),
-          /* @__PURE__ */ u5(Text, { weight: "semibold", children: sessionLabel(last) }),
-          /* @__PURE__ */ u5(Row, { children: [
-            /* @__PURE__ */ u5(Button, { size: "sm", onPress: () => choose2(last.id), children: "Continue" }),
-            /* @__PURE__ */ u5(Text, { size: "xs", muted: true, children: "Select Resume here in Details to keep your place." })
+          /* @__PURE__ */ u3(Text, { weight: "semibold", children: sessionLabel(last) }),
+          /* @__PURE__ */ u3(Row, { children: [
+            /* @__PURE__ */ u3(Button, { size: "sm", onPress: () => choose2(last.id), children: "Continue" }),
+            /* @__PURE__ */ u3(Text, { size: "xs", muted: true, children: "Select Resume here in Details to keep your place." })
           ] })
         ] });
     }
     if (!points.length) return null;
-    return /* @__PURE__ */ u5(Stack, { gap: "sm", children: [
-      /* @__PURE__ */ u5(Heading, { level: 3, children: "Resume by project" }),
+    return /* @__PURE__ */ u3(Stack, { gap: "sm", children: [
+      /* @__PURE__ */ u3(Heading, { level: 3, children: "Resume by project" }),
       points.map((s3) => {
-        const mark = data.trail.marks[s3.id];
         const children = data.trail.links.filter((l3) => l3.parent === s3.id);
         const latest = data.trail.visits.find((v4) => children.some((l3) => l3.child === v4.id));
         const branch = latest && data.sessions.find((x3) => x3.id === latest.id);
-        return /* @__PURE__ */ u5(Card, { children: [
+        return /* @__PURE__ */ u3(Card, { children: [
           locationRow(s3),
-          /* @__PURE__ */ u5(Text, { weight: "semibold", children: sessionLabel(s3) }),
-          selectedAnnotations(s3.id, mark, "return", edit3),
-          /* @__PURE__ */ u5(Row, { wrap: true, gap: "xs", children: [
-            /* @__PURE__ */ u5(Button, { size: "sm", icon: "flag", onPress: () => choose2(s3.id), children: "Continue" }),
-            /* @__PURE__ */ u5(Text, { muted: true, size: "xs", children: [
+          /* @__PURE__ */ u3(Text, { weight: "semibold", children: sessionLabel(s3) }),
+          selectedAnnotations(s3.id, data.trail.marks, "return", edit3),
+          /* @__PURE__ */ u3(Row, { wrap: true, gap: "xs", children: [
+            /* @__PURE__ */ u3(Button, { size: "sm", icon: "flag", onPress: () => choose2(s3.id), children: "Continue" }),
+            /* @__PURE__ */ u3(Text, { muted: true, size: "xs", children: [
               s3.archived ? "Saved" : s3.state,
               " \xB7 ",
               stamp(s3.updatedAt),
               children.length ? " \xB7 " + children.length + " linked" : ""
             ] })
           ] }),
-          branch && /* @__PURE__ */ u5(Button, { size: "xs", variant: "ghost", onPress: () => choose2(branch.id), children: [
+          branch && /* @__PURE__ */ u3(Button, { size: "xs", variant: "ghost", onPress: () => choose2(branch.id), children: [
             "Last branch \xB7 ",
             sessionLabel(branch).slice(0, 60)
           ] })
@@ -2773,7 +2927,7 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
       children,
       icon: "folder"
     }));
-    return /* @__PURE__ */ u5(
+    return /* @__PURE__ */ u3(
       Tree,
       {
         label: "Project sessions",
@@ -2801,7 +2955,7 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
       expanded2.push(s3.id);
     }
     if (!items.length) return null;
-    return /* @__PURE__ */ u5(
+    return /* @__PURE__ */ u3(
       Tree,
       {
         label: "Conversation branches",
@@ -2813,10 +2967,10 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
     );
   }
   function endpoint(s3, role, current) {
-    return /* @__PURE__ */ u5(Box, { gap: "xs", padding: "xs", radius: "sm", background: "card", children: [
-      /* @__PURE__ */ u5(Row, { justify: "between", wrap: true, children: [
-        /* @__PURE__ */ u5(Row, { gap: "xs", children: [
-          /* @__PURE__ */ u5(
+    return /* @__PURE__ */ u3(Box, { gap: "xs", padding: "xs", radius: "sm", background: "card", children: [
+      /* @__PURE__ */ u3(Row, { justify: "between", wrap: true, children: [
+        /* @__PURE__ */ u3(Row, { gap: "xs", children: [
+          /* @__PURE__ */ u3(
             Box,
             {
               width: 9,
@@ -2825,7 +2979,7 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
               background: role === "Parent" ? "warning" : "success"
             }
           ),
-          /* @__PURE__ */ u5(Text, { weight: "medium", size: "xs", children: [
+          /* @__PURE__ */ u3(Text, { weight: "medium", size: "xs", children: [
             role,
             " \xB7 ",
             s3.agent,
@@ -2833,12 +2987,12 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
             s3.state
           ] })
         ] }),
-        /* @__PURE__ */ u5(Text, { muted: true, size: "xs", children: stamp(s3.updatedAt) })
+        /* @__PURE__ */ u3(Text, { muted: true, size: "xs", children: stamp(s3.updatedAt) })
       ] }),
-      /* @__PURE__ */ u5(Text, { weight: "medium", size: "sm", children: sessionLabel(s3).slice(0, 105) }),
-      /* @__PURE__ */ u5(Row, { justify: "between", wrap: true, children: [
+      /* @__PURE__ */ u3(Text, { weight: "medium", size: "sm", children: sessionLabel(s3).slice(0, 105) }),
+      /* @__PURE__ */ u3(Row, { justify: "between", wrap: true, children: [
         locationRow(s3),
-        current === s3.id ? /* @__PURE__ */ u5(Badge, { children: "In focus" }) : /* @__PURE__ */ u5(Button, { size: "xs", variant: "ghost", onPress: () => center(s3.id), children: [
+        current === s3.id ? /* @__PURE__ */ u3(Badge, { children: "In focus" }) : /* @__PURE__ */ u3(Button, { size: "xs", variant: "ghost", onPress: () => center(s3.id), children: [
           "Explore ",
           role.toLowerCase()
         ] })
@@ -2846,17 +3000,17 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
     ] });
   }
   function connector() {
-    return /* @__PURE__ */ u5(Row, { justify: "center", children: /* @__PURE__ */ u5(Box, { width: 2, height: 14, background: "accent" }) });
+    return /* @__PURE__ */ u3(Row, { justify: "center", children: /* @__PURE__ */ u3(Box, { width: 2, height: 14, background: "accent" }) });
   }
   function node2(s3, role) {
-    return /* @__PURE__ */ u5(Box, { radius: "md", border: true, padding: "sm", gap: "xs", children: [
-      /* @__PURE__ */ u5(Row, { justify: "between", children: [
-        /* @__PURE__ */ u5(Text, { tone: "accent", size: "xs", weight: "semibold", children: role }),
-        /* @__PURE__ */ u5(Text, { muted: true, size: "xs", children: stamp(s3.updatedAt) })
+    return /* @__PURE__ */ u3(Box, { radius: "md", border: true, padding: "sm", gap: "xs", children: [
+      /* @__PURE__ */ u3(Row, { justify: "between", children: [
+        /* @__PURE__ */ u3(Text, { tone: "accent", size: "xs", weight: "semibold", children: role }),
+        /* @__PURE__ */ u3(Text, { muted: true, size: "xs", children: stamp(s3.updatedAt) })
       ] }),
-      /* @__PURE__ */ u5(Text, { weight: "medium", children: sessionLabel(s3).slice(0, 100) }),
+      /* @__PURE__ */ u3(Text, { weight: "medium", children: sessionLabel(s3).slice(0, 100) }),
       locationRow(s3),
-      /* @__PURE__ */ u5(Button, { size: "sm", icon: "branch", onPress: () => center(s3.id), children: "Explore" })
+      /* @__PURE__ */ u3(Button, { size: "sm", icon: "branch", onPress: () => center(s3.id), children: "Explore" })
     ] });
   }
   function seedMap(data) {
@@ -2880,7 +3034,7 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
   }
   function sessionMap(data, choose2, edit3, link) {
     const { sessions, trail } = data;
-    if (!sessions.length) return /* @__PURE__ */ u5(Text, { children: "No sessions loaded." });
+    if (!sessions.length) return /* @__PURE__ */ u3(Text, { children: "No sessions loaded." });
     const byId = new Map(sessions.map((s3) => [s3.id, s3]));
     let suggestions = analyses.get(data);
     if (!suggestions) {
@@ -2896,7 +3050,7 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
     const start2 = Math.min(read(page), Math.max(0, Math.floor((scoped.length - 1) / 3) * 3));
     const now = Date.now();
     const grouped = groupRuns(sessions);
-    const current = grouped.find((g3) => g3.sessions.some((s3) => s3.id === focus.id));
+    const current = grouped.find((g4) => g4.sessions.some((s3) => s3.id === focus.id));
     const options = grouped.slice(0, 480).map((group) => {
       const first = group.sessions[0];
       const count = group.sessions.length;
@@ -2913,21 +3067,21 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
       options.unshift({ value: focus.id, label: optionLabel(focus, sessionLabel(focus), now) });
     const runs = current.sessions.slice(0, 480);
     if (!runs.includes(focus)) runs.unshift(focus);
-    return /* @__PURE__ */ u5(Stack, { gap: "md", children: [
-      /* @__PURE__ */ u5(Row, { justify: "between", children: [
-        /* @__PURE__ */ u5(Heading, { level: 3, children: "Session map" }),
-        /* @__PURE__ */ u5(Row, { gap: "xs", children: [
-          /* @__PURE__ */ u5(Badge, { tone: "accent", children: [
+    return /* @__PURE__ */ u3(Stack, { gap: "md", children: [
+      /* @__PURE__ */ u3(Row, { justify: "between", children: [
+        /* @__PURE__ */ u3(Heading, { level: 3, children: "Session map" }),
+        /* @__PURE__ */ u3(Row, { gap: "xs", children: [
+          /* @__PURE__ */ u3(Badge, { tone: "accent", children: [
             trail.links.length,
             " linked"
           ] }),
-          /* @__PURE__ */ u5(Badge, { children: [
+          /* @__PURE__ */ u3(Badge, { children: [
             suggestions.length,
             " suggested"
           ] })
         ] })
       ] }),
-      /* @__PURE__ */ u5(
+      /* @__PURE__ */ u3(
         Select,
         {
           label: "Center on a session",
@@ -2937,7 +3091,7 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
           onChange: (id) => center(id)
         }
       ),
-      current.sessions.length > 1 && /* @__PURE__ */ u5(
+      current.sessions.length > 1 && /* @__PURE__ */ u3(
         Select,
         {
           label: "Choose run \xB7 " + current.sessions.length + " sessions",
@@ -2949,11 +3103,11 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
           onChange: (id) => center(id)
         }
       ),
-      route.length > 1 && /* @__PURE__ */ u5(Button, { variant: "ghost", size: "sm", onPress: () => set(path, route.slice(0, -1)), children: "\u2190 Previous node" }),
-      /* @__PURE__ */ u5(Stack, { gap: "none", children: [
-        parents.map((edge) => /* @__PURE__ */ u5(Stack, { gap: "xs", children: [
+      route.length > 1 && /* @__PURE__ */ u3(Button, { variant: "ghost", size: "sm", onPress: () => set(path, route.slice(0, -1)), children: "\u2190 Previous node" }),
+      /* @__PURE__ */ u3(Stack, { gap: "none", children: [
+        parents.map((edge) => /* @__PURE__ */ u3(Stack, { gap: "xs", children: [
           node2(byId.get(edge.parent), edge.fork ? "\u2191 Native fork" : "\u2191 Parent"),
-          /* @__PURE__ */ u5(
+          /* @__PURE__ */ u3(
             Button,
             {
               size: "sm",
@@ -2964,35 +3118,35 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
           )
         ] })),
         parents.length > 0 && connector(),
-        /* @__PURE__ */ u5(Box, { border: "accent", background: "card", radius: "lg", padding: "md", gap: "sm", children: [
-          /* @__PURE__ */ u5(Row, { justify: "between", children: [
-            /* @__PURE__ */ u5(Badge, { tone: "accent", children: "\u25CF Focus" }),
-            /* @__PURE__ */ u5(Text, { size: "xs", muted: true, children: stamp(focus.updatedAt) })
+        /* @__PURE__ */ u3(Box, { border: "accent", background: "card", radius: "lg", padding: "md", gap: "sm", children: [
+          /* @__PURE__ */ u3(Row, { justify: "between", children: [
+            /* @__PURE__ */ u3(Badge, { tone: "accent", children: "\u25CF Focus" }),
+            /* @__PURE__ */ u3(Text, { size: "xs", muted: true, children: stamp(focus.updatedAt) })
           ] }),
-          /* @__PURE__ */ u5(Text, { size: "md", weight: "semibold", children: [
+          /* @__PURE__ */ u3(Text, { size: "md", weight: "semibold", children: [
             marker(trail.marks?.[focus.id]),
             sessionLabel(focus).slice(0, 155)
           ] }),
           locationRow(focus),
-          selectedAnnotations(focus.id, trail.marks?.[focus.id], "outline", edit3),
-          /* @__PURE__ */ u5(Text, { muted: true, size: "sm", children: [
+          selectedAnnotations(focus.id, trail.marks, "outline", edit3),
+          /* @__PURE__ */ u3(Text, { muted: true, size: "sm", children: [
             focus.agent,
             " \xB7 ",
             focus.archived ? "Saved" : focus.state
           ] }),
-          /* @__PURE__ */ u5(Row, { wrap: true, gap: "xs", children: [
-            /* @__PURE__ */ u5(Button, { size: "sm", onPress: () => choose2(focus.id), children: "Open brief" }),
-            /* @__PURE__ */ u5(Button, { size: "sm", variant: "ghost", icon: "branch", onPress: () => link(focus.id), children: "Link continuation" })
+          /* @__PURE__ */ u3(Row, { wrap: true, gap: "xs", children: [
+            /* @__PURE__ */ u3(Button, { size: "sm", onPress: () => choose2(focus.id), children: "Open brief" }),
+            /* @__PURE__ */ u3(Button, { size: "sm", variant: "ghost", icon: "branch", onPress: () => link(focus.id), children: "Link continuation" })
           ] })
         ] }),
         children.length > 0 && connector(),
-        children.length > 0 && /* @__PURE__ */ u5(Grid, { minItemWidth: "sm", gap: "sm", children: children.map((s3) => node2(s3, "\u21B3 Continuation")) })
+        children.length > 0 && /* @__PURE__ */ u3(Grid, { minItemWidth: "sm", gap: "sm", children: children.map((s3) => node2(s3, "\u21B3 Continuation")) })
       ] }),
-      !children.length && !parents.length && /* @__PURE__ */ u5(Text, { muted: true, size: "sm", children: "No confirmed links here. Use Link continuation to connect another session." }),
-      suggestions.length > 0 && /* @__PURE__ */ u5(Stack, { gap: "sm", children: [
-        /* @__PURE__ */ u5(Row, { justify: "between", wrap: true, children: [
-          /* @__PURE__ */ u5(Heading, { level: 3, children: near.length && !read(globalScope) ? "Suggested for this session" : "All suggestions" }),
-          near.length > 0 && near.length < suggestions.length && /* @__PURE__ */ u5(
+      !children.length && !parents.length && /* @__PURE__ */ u3(Text, { muted: true, size: "sm", children: "No confirmed links here. Use Link continuation to connect another session." }),
+      suggestions.length > 0 && /* @__PURE__ */ u3(Stack, { gap: "sm", children: [
+        /* @__PURE__ */ u3(Row, { justify: "between", wrap: true, children: [
+          /* @__PURE__ */ u3(Heading, { level: 3, children: near.length && !read(globalScope) ? "Suggested for this session" : "All suggestions" }),
+          near.length > 0 && near.length < suggestions.length && /* @__PURE__ */ u3(
             Button,
             {
               size: "sm",
@@ -3007,15 +3161,15 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
         ] }),
         scoped.slice(start2, start2 + 3).map((edge) => {
           const a3 = byId.get(edge.parent), b3 = byId.get(edge.child);
-          return /* @__PURE__ */ u5(Box, { background: "muted", radius: "md", padding: "sm", gap: "xs", children: [
-            /* @__PURE__ */ u5(Text, { tone: "warning", size: "xs", children: edge.reason }),
-            /* @__PURE__ */ u5(Stack, { gap: "none", children: [
+          return /* @__PURE__ */ u3(Box, { background: "muted", radius: "md", padding: "sm", gap: "xs", children: [
+            /* @__PURE__ */ u3(Text, { tone: "warning", size: "xs", children: edge.reason }),
+            /* @__PURE__ */ u3(Stack, { gap: "none", children: [
               endpoint(a3, "Parent", focus.id),
-              /* @__PURE__ */ u5(Box, { paddingX: "sm", children: /* @__PURE__ */ u5(Box, { width: 2, height: 13, background: "warning" }) }),
+              /* @__PURE__ */ u3(Box, { paddingX: "sm", children: /* @__PURE__ */ u3(Box, { width: 2, height: 13, background: "warning" }) }),
               endpoint(b3, "Child", focus.id)
             ] }),
-            /* @__PURE__ */ u5(Row, { gap: "xs", wrap: true, children: [
-              /* @__PURE__ */ u5(
+            /* @__PURE__ */ u3(Row, { gap: "xs", wrap: true, children: [
+              /* @__PURE__ */ u3(
                 Button,
                 {
                   size: "sm",
@@ -3027,7 +3181,7 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
                   children: "Accept"
                 }
               ),
-              /* @__PURE__ */ u5(
+              /* @__PURE__ */ u3(
                 Button,
                 {
                   size: "sm",
@@ -3039,16 +3193,16 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
             ] })
           ] });
         }),
-        scoped.length > 3 && /* @__PURE__ */ u5(Row, { justify: "between", children: [
-          /* @__PURE__ */ u5(Button, { size: "sm", disabled: !start2, onPress: () => set(page, start2 - 3), children: "Previous" }),
-          /* @__PURE__ */ u5(Text, { muted: true, size: "xs", children: [
+        scoped.length > 3 && /* @__PURE__ */ u3(Row, { justify: "between", children: [
+          /* @__PURE__ */ u3(Button, { size: "sm", disabled: !start2, onPress: () => set(page, start2 - 3), children: "Previous" }),
+          /* @__PURE__ */ u3(Text, { muted: true, size: "xs", children: [
             start2 + 1,
             "\u2013",
             Math.min(scoped.length, start2 + 3),
             " of ",
             scoped.length
           ] }),
-          /* @__PURE__ */ u5(
+          /* @__PURE__ */ u3(
             Button,
             {
               size: "sm",
@@ -3059,8 +3213,8 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
           )
         ] })
       ] }),
-      trail.links.length > 0 && /* @__PURE__ */ u5(Collapsible, { title: "All linked branches", defaultOpen: true, children: outline(data, focus.id) }),
-      /* @__PURE__ */ u5(Collapsible, { title: "Browse by project and workspace", children: directory(data, focus.id) })
+      trail.links.length > 0 && /* @__PURE__ */ u3(Collapsible, { title: "All linked branches", defaultOpen: true, children: outline(data, focus.id) }),
+      /* @__PURE__ */ u3(Collapsible, { title: "Browse by project and workspace", children: directory(data, focus.id) })
     ] });
   }
 
@@ -3106,6 +3260,10 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
     progress: "Progress"
   };
 
+  // ../src/model-url.ts
+  var path2 = "/v1/chat/completions";
+  var defaultModelUrl = "http://127.0.0.1:1234" + path2;
+
   // ../src/briefing-panel.tsx
   var review = atom(null);
   var git = atom(null);
@@ -3133,11 +3291,11 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
   }
   function formattedBriefing(brief2, source) {
     if (!brief2.total)
-      return /* @__PURE__ */ u5(Text, { muted: true, children: "No recent activity or pending reviews in visible sessions." });
+      return /* @__PURE__ */ u3(Text, { muted: true, children: "No recent activity or pending reviews in visible sessions." });
     const sessions = new Map(source.data.sessions.map((s3) => [s3.id, s3]));
     const kinds = Object.keys(sections);
-    return /* @__PURE__ */ u5(Stack, { gap: "md", children: [
-      /* @__PURE__ */ u5(Text, { size: "xs", muted: true, children: [
+    return /* @__PURE__ */ u3(Stack, { gap: "md", children: [
+      /* @__PURE__ */ u3(Text, { size: "xs", muted: true, children: [
         brief2.selected,
         " of ",
         brief2.total,
@@ -3149,20 +3307,20 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
         const items = brief2.items.filter((i3) => i3.kind === kind);
         if (!items.length) return null;
         const tone = kind === "blocker" ? "danger" : kind === "decision" ? "warning" : kind === "progress" ? "success" : "accent";
-        return /* @__PURE__ */ u5(Stack, { gap: "xs", children: [
-          /* @__PURE__ */ u5(Row, { gap: "xs", children: [
-            /* @__PURE__ */ u5(Heading, { level: 3, children: sections[kind] }),
-            /* @__PURE__ */ u5(Badge, { tone, children: items.length })
+        return /* @__PURE__ */ u3(Stack, { gap: "xs", children: [
+          /* @__PURE__ */ u3(Row, { gap: "xs", children: [
+            /* @__PURE__ */ u3(Heading, { level: 3, children: sections[kind] }),
+            /* @__PURE__ */ u3(Badge, { tone, children: items.length })
           ] }),
           items.map((item) => {
             const s3 = sessions.get(item.id);
-            return /* @__PURE__ */ u5(Box, { border: true, radius: "md", padding: "sm", gap: "xs", children: [
-              /* @__PURE__ */ u5(Row, { justify: "between", gap: "xs", children: [
-                /* @__PURE__ */ u5(Box, { grow: true, minWidth: 0, children: /* @__PURE__ */ u5(Row, { wrap: true, gap: "xs", children: [
+            return /* @__PURE__ */ u3(Box, { border: true, radius: "md", padding: "sm", gap: "xs", children: [
+              /* @__PURE__ */ u3(Row, { justify: "between", gap: "xs", children: [
+                /* @__PURE__ */ u3(Box, { grow: true, minWidth: 0, children: /* @__PURE__ */ u3(Row, { wrap: true, gap: "xs", children: [
                   projectPill(item.project),
-                  item.branch && /* @__PURE__ */ u5(Text, { size: "xs", muted: true, children: item.branch === "HEAD" ? "Detached HEAD" : "\u2387 " + item.branch })
+                  item.branch && /* @__PURE__ */ u3(Text, { size: "xs", muted: true, children: item.branch === "HEAD" ? "Detached HEAD" : "\u2387 " + item.branch })
                 ] }) }),
-                s3 && /* @__PURE__ */ u5(
+                s3 && /* @__PURE__ */ u3(
                   IconButton,
                   {
                     size: "sm",
@@ -3174,18 +3332,18 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
                   }
                 )
               ] }),
-              /* @__PURE__ */ u5(Text, { size: "sm", children: item.text }),
-              !s3 && /* @__PURE__ */ u5(Text, { muted: true, size: "xs", children: "Source no longer in the loaded sessions" })
+              /* @__PURE__ */ u3(Text, { size: "sm", children: item.text }),
+              !s3 && /* @__PURE__ */ u3(Text, { muted: true, size: "xs", children: "Source no longer in the loaded sessions" })
             ] });
           })
         ] });
       }),
-      !!brief2.unverified.length && /* @__PURE__ */ u5(
+      !!brief2.unverified.length && /* @__PURE__ */ u3(
         Collapsible,
         {
           title: "No reply text \xB7 " + brief2.unverified.length,
           description: "Excluded from the summary",
-          children: /* @__PURE__ */ u5(List, { label: "Unverified sessions", children: brief2.unverified.map((s3) => /* @__PURE__ */ u5(
+          children: /* @__PURE__ */ u3(List, { label: "Unverified sessions", children: brief2.unverified.map((s3) => /* @__PURE__ */ u3(
             ListItem,
             {
               title: s3.title,
@@ -3196,7 +3354,7 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
           )) })
         }
       ),
-      /* @__PURE__ */ u5(Separator, {})
+      /* @__PURE__ */ u3(Separator, {})
     ] });
   }
   function generatedTime(at, now = Date.now()) {
@@ -3205,10 +3363,11 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
     return when === exact ? exact : when.toLowerCase() + " \xB7 " + exact;
   }
   function report2(key, id, source) {
+    const custom = source?.data.modelUrl && source.data.modelUrl !== defaultModelUrl;
     const value = read(id ? git : review);
     const entry = value?.key === key ? value : null;
-    return /* @__PURE__ */ u5(Stack, { gap: "xs", children: [
-      /* @__PURE__ */ u5(
+    return /* @__PURE__ */ u3(Stack, { gap: "xs", children: [
+      /* @__PURE__ */ u3(
         Button,
         {
           icon: id ? "branch" : "lightbulb",
@@ -3216,24 +3375,24 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
           variant: "ghost",
           disabled: !!entry?.loading,
           onPress: () => inspect(key, id),
-          children: id ? "Check Git changes" : "Generate local briefing"
+          children: id ? "Check Git changes" : custom ? "Generate briefing" : "Generate local briefing"
         }
       ),
-      entry?.loading && /* @__PURE__ */ u5(Text, { muted: true, size: "xs", children: id ? "Reading worktree\u2026" : "Reviewing recent sessions locally\u2026" }),
-      entry?.error && /* @__PURE__ */ u5(Callout, { tone: "warning", children: entry.error }),
-      entry?.briefing && source && /* @__PURE__ */ u5(Stack, { gap: "xs", children: [
-        /* @__PURE__ */ u5(Text, { size: "xs", muted: true, children: [
+      entry?.loading && /* @__PURE__ */ u3(Text, { muted: true, size: "xs", children: id ? "Reading worktree\u2026" : "Reviewing recent sessions\u2026" }),
+      entry?.error && /* @__PURE__ */ u3(Callout, { tone: "warning", children: entry.error }),
+      entry?.briefing && source && /* @__PURE__ */ u3(Stack, { gap: "xs", children: [
+        /* @__PURE__ */ u3(Text, { size: "xs", muted: true, children: [
           "Generated ",
           generatedTime(entry.at)
         ] }),
         formattedBriefing(entry.briefing, source)
       ] }),
-      entry?.text && /* @__PURE__ */ u5(Stack, { gap: "xs", children: [
-        /* @__PURE__ */ u5(Text, { size: "xs", muted: true, children: [
+      entry?.text && /* @__PURE__ */ u3(Stack, { gap: "xs", children: [
+        /* @__PURE__ */ u3(Text, { size: "xs", muted: true, children: [
           "Checked ",
           stamp(entry.at)
         ] }),
-        /* @__PURE__ */ u5(Text, { size: "sm", children: entry.text })
+        /* @__PURE__ */ u3(Text, { size: "sm", children: entry.text })
       ] })
     ] });
   }
@@ -3255,34 +3414,34 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
     const workspaces = /* @__PURE__ */ new Map();
     for (const s3 of recent)
       if (s3.workspaceId && !workspaces.has(s3.workspaceId)) workspaces.set(s3.workspaceId, s3);
-    return /* @__PURE__ */ u5(
+    return /* @__PURE__ */ u3(
       Collapsible,
       {
         open: read(expanded),
         onChange: (value) => set(expanded, value),
         title: "Daily briefing \xB7 " + queue.length + " to review",
         description: unread + " unread \xB7 " + working + " working \xB7 " + projects.size + " active projects",
-        children: /* @__PURE__ */ u5(Stack, { gap: "sm", children: [
-          /* @__PURE__ */ u5(Text, { muted: true, size: "xs", children: "Last 24 hours plus outstanding work. Unread means a completion you haven\u2019t opened in Trails since its latest update." }),
+        children: /* @__PURE__ */ u3(Stack, { gap: "sm", children: [
+          /* @__PURE__ */ u3(Text, { muted: true, size: "xs", children: "Last 24 hours plus outstanding work. Unread means a completion you haven\u2019t opened in Trails since its latest update." }),
           report2(key, void 0, { data, choose: choose2 }),
-          /* @__PURE__ */ u5(Heading, { level: 3, children: "Attention queue" }),
-          queue.length === 0 ? /* @__PURE__ */ u5(Text, { muted: true, children: "No pending reviews detected in visible sessions." }) : /* @__PURE__ */ u5(List, { label: "Priority sessions", children: queue.slice(0, read(showAll) ? queue.length : 5).map(({ session: s3, reason, excerpt }) => /* @__PURE__ */ u5(
+          /* @__PURE__ */ u3(Heading, { level: 3, children: "Attention queue" }),
+          queue.length === 0 ? /* @__PURE__ */ u3(Text, { muted: true, children: "No pending reviews detected in visible sessions." }) : /* @__PURE__ */ u3(List, { label: "Priority sessions", children: queue.slice(0, read(showAll) ? queue.length : 5).map(({ session: s3, reason, excerpt }) => /* @__PURE__ */ u3(
             ListItem,
             {
               icon: "bell",
               title: reason + " \xB7 " + s3.project,
               description: stamp(s3.updatedAt) + " \xB7 " + s3.title,
               onPress: () => choose2(s3.id),
-              children: excerpt && /* @__PURE__ */ u5(Text, { size: "sm", children: excerpt })
+              children: excerpt && /* @__PURE__ */ u3(Text, { size: "sm", children: excerpt })
             }
           )) }),
-          queue.length > 5 && /* @__PURE__ */ u5(Button, { variant: "ghost", size: "sm", onPress: () => set(showAll, !read(showAll)), children: read(showAll) ? "Show top five" : "Show all reviews" }),
-          resumed && /* @__PURE__ */ u5(Stack, { gap: "xs", children: [
-            /* @__PURE__ */ u5(Heading, { level: 3, children: "Last visited" }),
-            /* @__PURE__ */ u5(Button, { variant: "ghost", size: "sm", onPress: () => choose2(resumed.id), children: resumed.project + " \xB7 " + resumed.title.slice(0, 85) })
+          queue.length > 5 && /* @__PURE__ */ u3(Button, { variant: "ghost", size: "sm", onPress: () => set(showAll, !read(showAll)), children: read(showAll) ? "Show top five" : "Show all reviews" }),
+          resumed && /* @__PURE__ */ u3(Stack, { gap: "xs", children: [
+            /* @__PURE__ */ u3(Heading, { level: 3, children: "Last visited" }),
+            /* @__PURE__ */ u3(Button, { variant: "ghost", size: "sm", onPress: () => choose2(resumed.id), children: resumed.project + " \xB7 " + resumed.title.slice(0, 85) })
           ] }),
-          workspaces.size > 0 && /* @__PURE__ */ u5(Collapsible, { title: "Recent worktrees", description: "Check current Git changes on demand", children: [...workspaces.values()].map((s3) => /* @__PURE__ */ u5(Stack, { gap: "xs", children: [
-            /* @__PURE__ */ u5(Text, { weight: "medium", children: s3.project + " \xB7 " + refLabel(s3) }),
+          workspaces.size > 0 && /* @__PURE__ */ u3(Collapsible, { title: "Recent worktrees", description: "Check current Git changes on demand", children: [...workspaces.values()].map((s3) => /* @__PURE__ */ u3(Stack, { gap: "xs", children: [
+            /* @__PURE__ */ u3(Text, { weight: "medium", children: s3.project + " \xB7 " + refLabel(s3) }),
             gitPanel(s3)
           ] })) })
         ] })
@@ -3336,9 +3495,9 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
     const { id, itemId, page: page2, reply, error: error2 } = current;
     const s3 = data.sessions.find((x3) => x3.id === id);
     if (!s3)
-      return /* @__PURE__ */ u5(Stack, { children: [
-        /* @__PURE__ */ u5(Button, { onPress: closeReader, children: "\u2190 Back" }),
-        /* @__PURE__ */ u5(Text, { children: "Session no longer visible." })
+      return /* @__PURE__ */ u3(Stack, { children: [
+        /* @__PURE__ */ u3(Button, { onPress: closeReader, children: "\u2190 Back" }),
+        /* @__PURE__ */ u3(Text, { children: "Session no longer visible." })
       ] });
     const bookmarks = data.trail.marks?.[id]?.bookmarks ?? [];
     const saved2 = bookmarks.find((b3) => b3.itemId === itemId);
@@ -3373,19 +3532,19 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
         set(busy, false);
       }
     }
-    return /* @__PURE__ */ u5(Stack, { gap: "sm", children: [
-      /* @__PURE__ */ u5(Row, { justify: "between", children: [
-        /* @__PURE__ */ u5(Button, { size: "sm", variant: "ghost", onPress: closeReader, children: "\u2190 Back" }),
-        /* @__PURE__ */ u5(Button, { size: "sm", variant: "ghost", onPress: () => choose2(id), children: "Session details" })
+    return /* @__PURE__ */ u3(Stack, { gap: "sm", children: [
+      /* @__PURE__ */ u3(Row, { justify: "between", children: [
+        /* @__PURE__ */ u3(Button, { size: "sm", variant: "ghost", onPress: closeReader, children: "\u2190 Back" }),
+        /* @__PURE__ */ u3(Button, { size: "sm", variant: "ghost", onPress: () => choose2(id), children: "Session details" })
       ] }),
       locationRow(s3),
-      /* @__PURE__ */ u5(Heading, { children: saved2?.name || s3.title }),
-      error2 && /* @__PURE__ */ u5(Callout, { tone: "warning", children: error2 }),
-      itemId ? /* @__PURE__ */ u5(Stack, { gap: "sm", children: [
-        reply && /* @__PURE__ */ u5(Stack, { gap: "xs", children: [
-          reply.at && /* @__PURE__ */ u5(Text, { muted: true, size: "xs", children: stamp(reply.at, Date.now(), true) }),
-          /* @__PURE__ */ u5(Row, { wrap: true, children: [
-            reply.previous && /* @__PURE__ */ u5(
+      /* @__PURE__ */ u3(Heading, { children: saved2?.name || s3.title }),
+      error2 && /* @__PURE__ */ u3(Callout, { tone: "warning", children: error2 }),
+      itemId ? /* @__PURE__ */ u3(Stack, { gap: "sm", children: [
+        reply && /* @__PURE__ */ u3(Stack, { gap: "xs", children: [
+          reply.at && /* @__PURE__ */ u3(Text, { muted: true, size: "xs", children: stamp(reply.at, Date.now(), true) }),
+          /* @__PURE__ */ u3(Row, { wrap: true, children: [
+            reply.previous && /* @__PURE__ */ u3(
               Button,
               {
                 size: "sm",
@@ -3393,7 +3552,7 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
                 children: "Previous reply"
               }
             ),
-            reply.next && /* @__PURE__ */ u5(
+            reply.next && /* @__PURE__ */ u3(
               Button,
               {
                 size: "sm",
@@ -3401,17 +3560,17 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
                 children: "Next reply"
               }
             ),
-            current.anchor && current.anchor !== itemId && /* @__PURE__ */ u5(Button, { size: "sm", onPress: () => openReader(id, current.anchor), children: bookmarks.some((b3) => b3.itemId === current.anchor) ? "Back to bookmark" : "Back to reply" })
+            current.anchor && current.anchor !== itemId && /* @__PURE__ */ u3(Button, { size: "sm", onPress: () => openReader(id, current.anchor), children: bookmarks.some((b3) => b3.itemId === current.anchor) ? "Back to bookmark" : "Back to reply" })
           ] }),
-          reply.limited && /* @__PURE__ */ u5(Text, { tone: "warning", children: "This response is truncated." }),
-          /* @__PURE__ */ u5(Box, { height: 410, scroll: "y", padding: "sm", border: true, radius: "md", children: replyMarkdown(reply.text) }),
-          reply.findText && /* @__PURE__ */ u5(Stack, { gap: "xs", children: [
-            /* @__PURE__ */ u5(Input, { label: "Find in chat", value: reply.findText }),
-            /* @__PURE__ */ u5(Text, { muted: true, size: "xs", children: "Copy the phrase, select the chat below, then press Ctrl+F (\u2318F on Mac) and paste." }),
-            /* @__PURE__ */ u5(Text, { size: "sm", children: s3.originalTitle && s3.originalTitle !== s3.title ? `\u201C${s3.title}\u201D or \u201C${s3.originalTitle}\u201D` : s3.title })
+          reply.limited && /* @__PURE__ */ u3(Text, { tone: "warning", children: "This response is truncated." }),
+          /* @__PURE__ */ u3(Box, { height: 410, scroll: "y", padding: "sm", border: true, radius: "md", children: replyMarkdown(reply.text) }),
+          reply.findText && /* @__PURE__ */ u3(Stack, { gap: "xs", children: [
+            /* @__PURE__ */ u3(Input, { label: "Find in chat", value: reply.findText }),
+            /* @__PURE__ */ u3(Text, { muted: true, size: "xs", children: "Copy the phrase, select the chat below, then press Ctrl+F (\u2318F on Mac) and paste." }),
+            /* @__PURE__ */ u3(Text, { size: "sm", children: s3.originalTitle && s3.originalTitle !== s3.title ? `\u201C${s3.title}\u201D or \u201C${s3.originalTitle}\u201D` : s3.title })
           ] }),
-          s3.workspaceId && /* @__PURE__ */ u5(Button, { size: "sm", onPress: workspace, children: "Open workspace" }),
-          /* @__PURE__ */ u5(
+          s3.workspaceId && /* @__PURE__ */ u3(Button, { size: "sm", onPress: workspace, children: "Open workspace" }),
+          /* @__PURE__ */ u3(
             Input,
             {
               label: "Bookmark name",
@@ -3421,8 +3580,8 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
               onChange: (v4) => set(name, v4)
             }
           ),
-          /* @__PURE__ */ u5(Row, { wrap: true, children: [
-            /* @__PURE__ */ u5(
+          /* @__PURE__ */ u3(Row, { wrap: true, children: [
+            /* @__PURE__ */ u3(
               Button,
               {
                 size: "sm",
@@ -3431,7 +3590,7 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
                 children: "Save bookmark"
               }
             ),
-            /* @__PURE__ */ u5(
+            /* @__PURE__ */ u3(
               Button,
               {
                 size: "sm",
@@ -3442,17 +3601,17 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
             )
           ] })
         ] }),
-        !reply && !error2 && /* @__PURE__ */ u5(Text, { muted: true, children: "Reading response\u2026" }),
-        saved2 && /* @__PURE__ */ u5(Button, { size: "sm", variant: "ghost", disabled: read(busy), onPress: () => save(true), children: "Remove bookmark" }),
-        branches.map((child) => /* @__PURE__ */ u5(Button, { variant: "ghost", size: "sm", onPress: () => choose2(child.id), children: [
+        !reply && !error2 && /* @__PURE__ */ u3(Text, { muted: true, children: "Reading response\u2026" }),
+        saved2 && /* @__PURE__ */ u3(Button, { size: "sm", variant: "ghost", disabled: read(busy), onPress: () => save(true), children: "Remove bookmark" }),
+        branches.map((child) => /* @__PURE__ */ u3(Button, { variant: "ghost", size: "sm", onPress: () => choose2(child.id), children: [
           "\u21B3 Fork \xB7 ",
           child.title.slice(0, 80)
         ] }))
-      ] }) : page2 ? /* @__PURE__ */ u5(Stack, { gap: "xs", children: [
-        /* @__PURE__ */ u5(Text, { muted: true, children: "Choose an assistant response to read or bookmark. Newest first." }),
-        /* @__PURE__ */ u5(List, { label: "Assistant responses", children: page2.items.map((item, i3) => {
+      ] }) : page2 ? /* @__PURE__ */ u3(Stack, { gap: "xs", children: [
+        /* @__PURE__ */ u3(Text, { muted: true, children: "Choose an assistant response to read or bookmark. Newest first." }),
+        /* @__PURE__ */ u3(List, { label: "Assistant responses", children: page2.items.map((item, i3) => {
           const mark = bookmarks.find((b3) => b3.itemId === item.itemId);
-          return /* @__PURE__ */ u5(
+          return /* @__PURE__ */ u3(
             ListItem,
             {
               icon: mark ? "star" : "file-text",
@@ -3462,20 +3621,20 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
             }
           );
         }) }),
-        !page2.items.length && /* @__PURE__ */ u5(Text, { muted: true, children: "No assistant replies on this page." }),
-        /* @__PURE__ */ u5(Row, { wrap: true, children: [
-          /* @__PURE__ */ u5(Button, { size: "sm", onPress: () => openReader(id), children: "Latest" }),
-          page2.before !== void 0 && /* @__PURE__ */ u5(Button, { size: "sm", onPress: () => openReader(id, void 0, page2.before), children: "Older responses" })
+        !page2.items.length && /* @__PURE__ */ u3(Text, { muted: true, children: "No assistant replies on this page." }),
+        /* @__PURE__ */ u3(Row, { wrap: true, children: [
+          /* @__PURE__ */ u3(Button, { size: "sm", onPress: () => openReader(id), children: "Latest" }),
+          page2.before !== void 0 && /* @__PURE__ */ u3(Button, { size: "sm", onPress: () => openReader(id, void 0, page2.before), children: "Older responses" })
         ] })
-      ] }) : !error2 && /* @__PURE__ */ u5(Text, { muted: true, children: "Loading responses\u2026" })
+      ] }) : !error2 && /* @__PURE__ */ u3(Text, { muted: true, children: "Loading responses\u2026" })
     ] });
   }
   function bookmarkList(data, sessions) {
     const entries = sessions.flatMap((s3) => (data.trail.marks?.[s3.id]?.bookmarks ?? []).map((b3) => ({ s: s3, b: b3 }))).sort((a3, b3) => b3.b.savedAt - a3.b.savedAt);
     if (!entries.length) return null;
-    return /* @__PURE__ */ u5(Stack, { gap: "xs", children: [
-      /* @__PURE__ */ u5(Heading, { level: 3, children: "Saved responses" }),
-      /* @__PURE__ */ u5(List, { label: "Saved responses", children: entries.map(({ s: s3, b: b3 }) => /* @__PURE__ */ u5(
+    return /* @__PURE__ */ u3(Stack, { gap: "xs", children: [
+      /* @__PURE__ */ u3(Heading, { level: 3, children: "Saved responses" }),
+      /* @__PURE__ */ u3(List, { label: "Saved responses", children: entries.map(({ s: s3, b: b3 }) => /* @__PURE__ */ u3(
         ListItem,
         {
           icon: "book",
@@ -3490,12 +3649,12 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
     const forks = data.trail.links.filter(
       (edge) => edge.fork && (edge.child === s3.id || edge.parent === s3.id)
     );
-    return /* @__PURE__ */ u5(Stack, { gap: "xs", children: [
+    return /* @__PURE__ */ u3(Stack, { gap: "xs", children: [
       forks.map((edge) => {
         const child = data.sessions.find((x3) => x3.id === edge.child);
         const point = child?.forkItemId;
         if (!point) return null;
-        return /* @__PURE__ */ u5(
+        return /* @__PURE__ */ u3(
           Button,
           {
             icon: "branch",
@@ -3507,7 +3666,7 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
         );
       }),
       bookmarkList(data, [s3]),
-      (s3.orcaId || s3.canRename) && /* @__PURE__ */ u5(Button, { size: "sm", icon: "book", onPress: () => openReader(s3.id), children: "Browse responses" })
+      (s3.orcaId || s3.canRename) && /* @__PURE__ */ u3(Button, { size: "sm", icon: "book", onPress: () => openReader(s3.id), children: "Browse responses" })
     ] });
   }
 
@@ -3614,8 +3773,8 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
   function conversationView(s3) {
     const result = read(conversation);
     if (!s3.id.startsWith("orca:")) return null;
-    return /* @__PURE__ */ u5(Stack, { gap: "xs", children: [
-      /* @__PURE__ */ u5(
+    return /* @__PURE__ */ u3(Stack, { gap: "xs", children: [
+      /* @__PURE__ */ u3(
         Button,
         {
           size: "sm",
@@ -3624,10 +3783,10 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
           children: result ? "Close conversation" : read(reading) ? "Reading\u2026" : "Read conversation"
         }
       ),
-      result && /* @__PURE__ */ u5(Stack, { children: [
-        result.limited && /* @__PURE__ */ u5(Text, { muted: true, children: "Showing recent dialogue only. Long messages may be shortened." }),
-        !result.messages.length && /* @__PURE__ */ u5(Text, { children: "No dialogue available." }),
-        /* @__PURE__ */ u5(Box, { height: 330, scroll: "y", gap: "sm", children: result.messages.slice().reverse().map((m4) => /* @__PURE__ */ u5(Card, { title: m4.role === "user" ? "You" : "Agent", children: m4.role === "user" ? /* @__PURE__ */ u5(Text, { size: "sm", children: m4.text }) : replyMarkdown(m4.text) })) })
+      result && /* @__PURE__ */ u3(Stack, { children: [
+        result.limited && /* @__PURE__ */ u3(Text, { muted: true, children: "Showing recent dialogue only. Long messages may be shortened." }),
+        !result.messages.length && /* @__PURE__ */ u3(Text, { children: "No dialogue available." }),
+        /* @__PURE__ */ u3(Box, { height: 330, scroll: "y", gap: "sm", children: result.messages.slice().reverse().map((m4) => /* @__PURE__ */ u3(Card, { title: m4.role === "user" ? "You" : "Agent", children: m4.role === "user" ? /* @__PURE__ */ u3(Text, { size: "sm", children: m4.text }) : replyMarkdown(m4.text) })) })
       ] })
     ] });
   }
@@ -3758,6 +3917,156 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
   var limit = atom(25);
   var busy2 = atom(false);
   var showTools = atom(false);
+  var modelDraft = atom(null);
+  var modelBusy = atom(false);
+  var modelMessage = atom("");
+  var modelError = atom("");
+  function editModel(value) {
+    set(modelDraft, value);
+    set(modelMessage, "");
+    set(modelError, "");
+  }
+  function toggleTools() {
+    editModel(null);
+    set(showTools, !read(showTools));
+  }
+  var serverRevision = 0;
+  function modelChanged({ url, modelName = "", hasKey = false }) {
+    serverRevision++;
+    revision++;
+    const data = read(snapshot);
+    if (data) set(snapshot, { ...data, modelUrl: url, modelName, hasKey });
+    editModel(null);
+  }
+  async function configureModel(action, draft2) {
+    const before = serverRevision;
+    const { url, modelName, apiKey, reuseKey } = draft2;
+    set(modelBusy, true);
+    set(modelError, "");
+    set(modelMessage, action === "test" ? "Testing connection\u2026" : "Saving\u2026");
+    try {
+      const result = await plugin.request(
+        "trails.model",
+        {
+          action,
+          url,
+          modelName,
+          reuseKey,
+          ...apiKey ? { apiKey } : {}
+        },
+        { timeoutMs: 6e4 }
+      );
+      if (action === "save" && before === serverRevision) modelChanged(result);
+      else if (before !== serverRevision) {
+        const data = read(snapshot);
+        if (action === "test" || data?.modelUrl !== result.url || data.modelName !== (result.modelName ?? "") || data.hasKey !== !!result.hasKey)
+          throw Error("Model settings changed. Check the server in use.");
+      }
+      set(modelMessage, action === "test" ? "Connection successful." : "Model settings saved.");
+    } catch (e3) {
+      set(modelMessage, "");
+      set(modelError, e3 instanceof Error ? e3.message : String(e3));
+    } finally {
+      set(modelBusy, false);
+    }
+  }
+  function modelSettings(data) {
+    const saved2 = data.modelUrl ?? defaultModelUrl;
+    const draft2 = read(modelDraft) ?? {
+      url: saved2,
+      modelName: data.modelName ?? "",
+      apiKey: "",
+      reuseKey: !!data.hasKey
+    };
+    const busy3 = read(modelBusy);
+    const changed = draft2.url !== saved2 || draft2.modelName !== (data.modelName ?? "") || !!draft2.apiKey || draft2.reuseKey !== !!data.hasKey;
+    return /* @__PURE__ */ u3(Stack, { gap: "xs", children: [
+      /* @__PURE__ */ u3(Separator, {}),
+      /* @__PURE__ */ u3(Text, { weight: "semibold", children: "Model server" }),
+      /* @__PURE__ */ u3(Text, { muted: true, size: "xs", children: "Use an OpenAI-compatible API base or chat completions URL. Use HTTPS outside localhost." }),
+      /* @__PURE__ */ u3(
+        Input,
+        {
+          label: "Model URL",
+          value: draft2.url,
+          disabled: busy3,
+          onChange: (url) => editModel({ ...draft2, url, apiKey: "", reuseKey: !!data.hasKey && url === saved2 })
+        }
+      ),
+      /* @__PURE__ */ u3(
+        Input,
+        {
+          label: "Model ID (optional)",
+          value: draft2.modelName,
+          disabled: busy3,
+          placeholder: "Server default",
+          onChange: (modelName) => editModel({ ...draft2, modelName })
+        }
+      ),
+      /* @__PURE__ */ u3(
+        Input,
+        {
+          label: "API key (optional)",
+          type: "password",
+          value: draft2.apiKey,
+          disabled: busy3,
+          placeholder: draft2.reuseKey ? "Enter a replacement key" : "Bearer token",
+          onChange: (apiKey) => editModel({ ...draft2, apiKey, reuseKey: !apiKey && !!data.hasKey && draft2.url === saved2 })
+        }
+      ),
+      draft2.reuseKey && /* @__PURE__ */ u3(Row, { wrap: true, children: [
+        /* @__PURE__ */ u3(Text, { size: "xs", children: "API key saved" }),
+        /* @__PURE__ */ u3(
+          Button,
+          {
+            size: "xs",
+            variant: "ghost",
+            disabled: busy3,
+            onPress: () => editModel({ ...draft2, reuseKey: false }),
+            children: "Remove saved key"
+          }
+        )
+      ] }),
+      data.hasKey && !draft2.reuseKey && /* @__PURE__ */ u3(Text, { size: "xs", children: draft2.apiKey ? "Saving replaces the previous key." : "Saving removes the previous key." }),
+      /* @__PURE__ */ u3(Text, { size: "xs", muted: true, children: saved2 ? "In use \xB7 " + saved2 + (data.modelName ? " \xB7 " + data.modelName : "") : "Model settings unavailable. Save again to restore AI features." }),
+      /* @__PURE__ */ u3(Text, { size: "xs", children: "Testing sends a sample prompt. Cloud providers may charge for requests. After saving, AI features can send search queries, private dialogue and Insights to this server." }),
+      data.naming?.enabled && /* @__PURE__ */ u3(Text, { size: "xs", tone: "warning", children: "Automatic titles are on. Saving can send session excerpts immediately." }),
+      /* @__PURE__ */ u3(Row, { wrap: true, children: [
+        /* @__PURE__ */ u3(
+          Button,
+          {
+            size: "sm",
+            disabled: busy3 || !draft2.url.trim(),
+            onPress: () => configureModel("test", draft2),
+            children: "Test connection"
+          }
+        ),
+        /* @__PURE__ */ u3(
+          Button,
+          {
+            size: "sm",
+            variant: "solid",
+            disabled: busy3 || !draft2.url.trim() || !changed,
+            onPress: () => configureModel("save", draft2),
+            children: "Save settings"
+          }
+        ),
+        /* @__PURE__ */ u3(
+          Button,
+          {
+            size: "sm",
+            variant: "ghost",
+            disabled: busy3,
+            onPress: () => editModel({ url: defaultModelUrl, modelName: "", apiKey: "", reuseKey: false }),
+            children: "Use localhost"
+          }
+        )
+      ] }),
+      read(modelMessage) && /* @__PURE__ */ u3(Text, { size: "sm", children: read(modelMessage) }),
+      read(modelError) && /* @__PURE__ */ u3(Callout, { tone: "danger", children: read(modelError) }),
+      /* @__PURE__ */ u3(Separator, {})
+    ] });
+  }
   var savingTool = atom(false);
   async function changeTool(agent, shown, projectFilter = false) {
     set(savingTool, true);
@@ -3812,17 +4121,17 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
     }
   }
   function titleControls(s3) {
-    return /* @__PURE__ */ u5(Stack, { gap: "xs", children: [
-      s3.orcaTabTitle && s3.orcaTabTitle !== s3.title && s3.orcaTabTitle !== s3.originalTitle && /* @__PURE__ */ u5(Text, { muted: true, size: "xs", children: [
+    return /* @__PURE__ */ u3(Stack, { gap: "xs", children: [
+      s3.orcaTabTitle && s3.orcaTabTitle !== s3.title && s3.orcaTabTitle !== s3.originalTitle && /* @__PURE__ */ u3(Text, { muted: true, size: "xs", children: [
         "Orca tab \xB7 ",
         s3.orcaTabTitle
       ] }),
-      s3.originalTitle && /* @__PURE__ */ u5(Text, { muted: true, size: "xs", children: [
+      s3.originalTitle && /* @__PURE__ */ u3(Text, { muted: true, size: "xs", children: [
         "Original \xB7 ",
         s3.originalTitle
       ] }),
-      read(editing) === s3.id ? /* @__PURE__ */ u5(Stack, { children: [
-        /* @__PURE__ */ u5(
+      read(editing) === s3.id ? /* @__PURE__ */ u3(Stack, { children: [
+        /* @__PURE__ */ u3(
           Input,
           {
             label: "Session title",
@@ -3831,8 +4140,8 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
             onChange: (v4) => set(draft, v4)
           }
         ),
-        /* @__PURE__ */ u5(Row, { wrap: true, children: [
-          /* @__PURE__ */ u5(
+        /* @__PURE__ */ u3(Row, { wrap: true, children: [
+          /* @__PURE__ */ u3(
             Button,
             {
               size: "sm",
@@ -3841,11 +4150,11 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
               children: "Save title"
             }
           ),
-          /* @__PURE__ */ u5(Button, { size: "sm", variant: "ghost", onPress: () => set(editing, ""), children: "Cancel" })
+          /* @__PURE__ */ u3(Button, { size: "sm", variant: "ghost", onPress: () => set(editing, ""), children: "Cancel" })
         ] }),
-        /* @__PURE__ */ u5(Text, { muted: true, size: "xs", children: "Saved in Trails and protected from automatic changes." })
-      ] }) : /* @__PURE__ */ u5(Row, { wrap: true, gap: "xs", children: [
-        /* @__PURE__ */ u5(
+        /* @__PURE__ */ u3(Text, { muted: true, size: "xs", children: "Saved in Trails and protected from automatic changes." })
+      ] }) : /* @__PURE__ */ u3(Row, { wrap: true, gap: "xs", children: [
+        /* @__PURE__ */ u3(
           Button,
           {
             size: "sm",
@@ -3857,8 +4166,8 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
             children: "Rename"
           }
         ),
-        s3.titleSource !== "manual" && /* @__PURE__ */ u5(Button, { size: "sm", disabled: read(titleBusy), onPress: () => titleAction(s3, "generate"), children: "Generate title" }),
-        s3.canRename && !s3.archived && s3.titleSource && /* @__PURE__ */ u5(
+        s3.titleSource !== "manual" && /* @__PURE__ */ u3(Button, { size: "sm", disabled: read(titleBusy), onPress: () => titleAction(s3, "generate"), children: "Generate title" }),
+        s3.canRename && !s3.archived && s3.titleSource && /* @__PURE__ */ u3(
           Button,
           {
             size: "sm",
@@ -3869,14 +4178,15 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
           }
         )
       ] }),
-      read(synced) === s3.id && /* @__PURE__ */ u5(Text, { tone: "success", children: "Orca chat renamed." }),
-      s3.titleSource === "manual" && /* @__PURE__ */ u5(Text, { muted: true, size: "xs", children: "Manual title \xB7 protected" })
+      read(synced) === s3.id && /* @__PURE__ */ u3(Text, { tone: "success", children: "Orca chat renamed." }),
+      s3.titleSource === "manual" && /* @__PURE__ */ u3(Text, { muted: true, size: "xs", children: "Manual title \xB7 protected" })
     ] });
   }
   var revision = 0;
   var focusRequest;
   function graph(id = "") {
     set(error, "");
+    editModel(null);
     set(showTools, false);
     focusRequest = id || void 0;
     navigate("Map");
@@ -3959,6 +4269,7 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
     }
   }
   function setup(ctx) {
+    editModel(null);
     refresh = refreshQueue(ctx.signal);
     pump = titlePump(
       plugin,
@@ -3968,6 +4279,7 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
       ctx.signal
     );
     ctx.subscriptions.push(
+      plugin.on("trails.modelChanged", modelChanged),
       plugin.on("trails.focus", ({ id }) => {
         focusRevision++;
         set(activeId, id);
@@ -4090,34 +4402,35 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
     }
   }
   function brief(s3, data) {
+    const custom = data.modelUrl && data.modelUrl !== defaultModelUrl;
     const pinned = data.trail.pins.includes(s3.id);
     const parents = data.trail.links.filter((l3) => l3.child === s3.id);
     const insights = read(notes);
-    return /* @__PURE__ */ u5(Stack, { gap: "md", children: [
-      /* @__PURE__ */ u5(Row, { justify: "between", children: [
-        /* @__PURE__ */ u5(Button, { size: "sm", variant: "ghost", onPress: () => set(selected, ""), children: "\u2190 Back" }),
+    return /* @__PURE__ */ u3(Stack, { gap: "md", children: [
+      /* @__PURE__ */ u3(Row, { justify: "between", children: [
+        /* @__PURE__ */ u3(Button, { size: "sm", variant: "ghost", onPress: () => set(selected, ""), children: "\u2190 Back" }),
         starButton(s3.id, !!data.trail.marks?.[s3.id]?.star, edit2),
-        /* @__PURE__ */ u5(Button, { size: "sm", onPress: () => edit2({ action: "pin", id: s3.id }), children: pinned ? "Unpin" : "Pin" })
+        /* @__PURE__ */ u3(Button, { size: "sm", onPress: () => edit2({ action: "pin", id: s3.id }), children: pinned ? "Unpin" : "Pin" })
       ] }),
       locationRow(s3),
-      s3.branch && s3.workspaceId && s3.workspace !== s3.branch && /* @__PURE__ */ u5(Text, { muted: true, children: [
+      s3.branch && s3.workspaceId && s3.workspace !== s3.branch && /* @__PURE__ */ u3(Text, { muted: true, children: [
         "Workspace \xB7 ",
         s3.workspace
       ] }),
-      /* @__PURE__ */ u5(Heading, { children: sessionLabel(s3) }),
+      /* @__PURE__ */ u3(Heading, { children: sessionLabel(s3) }),
       annotations(s3, data, edit2, choose),
       responseTools(s3, data),
       conversationView(s3),
       titleControls(s3),
-      /* @__PURE__ */ u5(Row, { wrap: true, children: [
-        /* @__PURE__ */ u5(Badge, { children: s3.agent }),
-        /* @__PURE__ */ u5(Text, { muted: true, children: s3.archived ? "Saved reference" : labels[s3.state] }),
-        /* @__PURE__ */ u5(Text, { muted: true, children: stamp(s3.updatedAt) })
+      /* @__PURE__ */ u3(Row, { wrap: true, children: [
+        /* @__PURE__ */ u3(Badge, { children: s3.agent }),
+        /* @__PURE__ */ u3(Text, { muted: true, children: s3.archived ? "Saved reference" : labels[s3.state] }),
+        /* @__PURE__ */ u3(Text, { muted: true, children: stamp(s3.updatedAt) })
       ] }),
-      stamp(s3.updatedAt) !== stamp(s3.updatedAt, Date.now(), true) && /* @__PURE__ */ u5(Text, { muted: true, size: "xs", children: stamp(s3.updatedAt, Date.now(), true) }),
-      s3.workspaceId && /* @__PURE__ */ u5(Row, { wrap: true, children: [
-        /* @__PURE__ */ u5(Button, { size: "sm", onPress: () => open(s3.id), children: "Open workspace" }),
-        !s3.archived && ["codex", "claude"].includes(s3.agent) && /* @__PURE__ */ u5(
+      stamp(s3.updatedAt) !== stamp(s3.updatedAt, Date.now(), true) && /* @__PURE__ */ u3(Text, { muted: true, size: "xs", children: stamp(s3.updatedAt, Date.now(), true) }),
+      s3.workspaceId && /* @__PURE__ */ u3(Row, { wrap: true, children: [
+        /* @__PURE__ */ u3(Button, { size: "sm", onPress: () => open(s3.id), children: "Open workspace" }),
+        !s3.archived && ["codex", "claude"].includes(s3.agent) && /* @__PURE__ */ u3(
           Button,
           {
             icon: "add",
@@ -4128,33 +4441,33 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
             children: read(starting) ? "Opening\u2026" : "New related chat"
           }
         ),
-        !s3.archived && s3.state === "history" && s3.nativeId && ["claude", "codex"].includes(s3.agent) && /* @__PURE__ */ u5(Button, { size: "sm", onPress: () => open(s3.id, true), children: "Resume in terminal" })
+        !s3.archived && s3.state === "history" && s3.nativeId && ["claude", "codex"].includes(s3.agent) && /* @__PURE__ */ u3(Button, { size: "sm", onPress: () => open(s3.id, true), children: "Resume in terminal" })
       ] }),
       gitPanel(s3),
-      /* @__PURE__ */ u5(Stack, { gap: "xs", children: [
-        /* @__PURE__ */ u5(
+      /* @__PURE__ */ u3(Stack, { gap: "xs", children: [
+        /* @__PURE__ */ u3(
           Button,
           {
             icon: "lightbulb",
             size: "sm",
             disabled: read(generating),
             onPress: () => generate(s3.id),
-            children: read(generating) ? "Summarizing locally\u2026" : read(summary) ? "Regenerate summary" : "Summarize locally"
+            children: read(generating) ? custom ? "Summarizing\u2026" : "Summarizing locally\u2026" : read(summary) ? "Regenerate summary" : custom ? "Summarize" : "Summarize locally"
           }
         ),
-        read(generating) && /* @__PURE__ */ u5(Button, { size: "sm", variant: "ghost", onPress: clearSummary, children: "Stop review" }),
-        read(summary) && /* @__PURE__ */ u5(Card, { title: read(generating) ? "Review progress" : "Local AI summary", children: /* @__PURE__ */ u5(Text, { children: read(summary) }) }),
-        /* @__PURE__ */ u5(Text, { muted: true, size: "xs", children: "Uses available dialogue, replies and matching Insights. Coverage appears with the summary." })
+        read(generating) && /* @__PURE__ */ u3(Button, { size: "sm", variant: "ghost", onPress: clearSummary, children: "Stop review" }),
+        read(summary) && /* @__PURE__ */ u3(Card, { title: read(generating) ? "Review progress" : custom ? "AI summary" : "Local AI summary", children: /* @__PURE__ */ u3(Text, { children: read(summary) }) }),
+        /* @__PURE__ */ u3(Text, { muted: true, size: "xs", children: "Uses available dialogue, replies and matching Insights. Coverage appears with the summary." })
       ] }),
-      s3.last && /* @__PURE__ */ u5(Card, { title: "Last reply", children: replyMarkdown(s3.last) }),
-      /* @__PURE__ */ u5(Separator, {}),
-      /* @__PURE__ */ u5(Heading, { level: 3, children: "Connections" }),
-      parents.map((edge) => /* @__PURE__ */ u5(Stack, { gap: "xs", children: [
-        /* @__PURE__ */ u5(Text, { muted: true, size: "xs", children: [
+      s3.last && /* @__PURE__ */ u3(Card, { title: "Last reply", children: replyMarkdown(s3.last) }),
+      /* @__PURE__ */ u3(Separator, {}),
+      /* @__PURE__ */ u3(Heading, { level: 3, children: "Connections" }),
+      parents.map((edge) => /* @__PURE__ */ u3(Stack, { gap: "xs", children: [
+        /* @__PURE__ */ u3(Text, { muted: true, size: "xs", children: [
           "Parent \xB7 ",
           sessionLabel(data.sessions.find((p3) => p3.id === edge.parent)).slice(0, 70)
         ] }),
-        /* @__PURE__ */ u5(
+        /* @__PURE__ */ u3(
           Button,
           {
             size: "sm",
@@ -4164,14 +4477,14 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
           }
         )
       ] })),
-      /* @__PURE__ */ u5(Button, { icon: "branch", size: "sm", onPress: () => linkFrom(s3.id), children: "Link continuation" }),
-      /* @__PURE__ */ u5(Button, { icon: "branch", onPress: () => graph(s3.id), children: "Explore on map" }),
-      /* @__PURE__ */ u5(Heading, { level: 3, children: "Claude Insights" }),
-      typeof insights === "string" ? /* @__PURE__ */ u5(Callout, { tone: "warning", title: "Insights unavailable", children: insights }) : !insights ? /* @__PURE__ */ u5(Text, { muted: true, children: "Looking up notes\u2026" }) : insights.length ? insights.map((n2) => /* @__PURE__ */ u5(Collapsible, { title: n2.title, description: stamp(n2.date), children: [
-        /* @__PURE__ */ u5(Text, { weight: "medium", children: n2.prompt }),
+      /* @__PURE__ */ u3(Button, { icon: "branch", size: "sm", onPress: () => linkFrom(s3.id), children: "Link continuation" }),
+      /* @__PURE__ */ u3(Button, { icon: "branch", onPress: () => graph(s3.id), children: "Explore on map" }),
+      /* @__PURE__ */ u3(Heading, { level: 3, children: "Claude Insights" }),
+      typeof insights === "string" ? /* @__PURE__ */ u3(Callout, { tone: "warning", title: "Insights unavailable", children: insights }) : !insights ? /* @__PURE__ */ u3(Text, { muted: true, children: "Looking up notes\u2026" }) : insights.length ? insights.map((n2) => /* @__PURE__ */ u3(Collapsible, { title: n2.title, description: stamp(n2.date), children: [
+        /* @__PURE__ */ u3(Text, { weight: "medium", children: n2.prompt }),
         replyMarkdown(n2.summary),
-        /* @__PURE__ */ u5(Text, { muted: true, children: n2.tags.join(" \xB7 ") })
-      ] })) : /* @__PURE__ */ u5(Text, { muted: true, children: s3.nativeId && s3.workspaceId ? "No matching notes." : "Requires a history entry with a provider ID and workspace." })
+        /* @__PURE__ */ u3(Text, { muted: true, children: n2.tags.join(" \xB7 ") })
+      ] })) : /* @__PURE__ */ u3(Text, { muted: true, children: s3.nativeId && s3.workspaceId ? "No matching notes." : "Requires a history entry with a provider ID and workspace." })
     ] });
   }
   var sessionRowProps = { gap: "none", className: "session-row" };
@@ -4188,18 +4501,18 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
       s3.agent,
       s3.archived ? "Saved" : s3.state === "history" ? "History" : live ? "" : "Open"
     ].filter(Boolean).join(" \xB7 ");
-    return /* @__PURE__ */ u5(Stack, { ...sessionRowProps, children: [
-      /* @__PURE__ */ u5(Row, { justify: "between", gap: "xs", children: [
-        /* @__PURE__ */ u5(Box, { grow: true, children: locationRow(s3) }),
+    return /* @__PURE__ */ u3(Stack, { ...sessionRowProps, children: [
+      /* @__PURE__ */ u3(Row, { justify: "between", gap: "xs", children: [
+        /* @__PURE__ */ u3(Box, { grow: true, children: locationRow(s3) }),
         !picking && annotationButtons(s3.id, mark, slot),
         !picking && starButton(s3.id, !!mark?.star, edit2, true)
       ] }),
-      picking ? tagLine(mark) : inlineAnnotations(s3.id, mark, slot, edit2),
-      picking && mark?.note && /* @__PURE__ */ u5(Text, { size: "xs", muted: true, truncate: true, children: mark.note.slice(0, 150) }),
-      s3.searchSnippet && /* @__PURE__ */ u5(Text, { size: "xs", muted: true, children: s3.searchSnippet }),
-      /* @__PURE__ */ u5(Row, { align: "center", gap: "xs", children: [
-        /* @__PURE__ */ u5(Box, { grow: true, children: [
-          /* @__PURE__ */ u5(List, { children: /* @__PURE__ */ u5(
+      picking ? tagLine(mark) : inlineAnnotations(s3.id, read(snapshot)?.trail.marks, slot, edit2),
+      picking && mark?.note && /* @__PURE__ */ u3(Text, { ...noteIcon, size: "xs", muted: true, truncate: true, children: mark.note.slice(0, 150) }),
+      s3.searchSnippet && /* @__PURE__ */ u3(Text, { size: "xs", muted: true, children: s3.searchSnippet }),
+      /* @__PURE__ */ u3(Row, { align: "center", gap: "xs", children: [
+        /* @__PURE__ */ u3(Box, { grow: true, children: [
+          /* @__PURE__ */ u3(List, { children: /* @__PURE__ */ u3(
             ListItem,
             {
               icon: picking ? "link" : s3.state === "waiting" ? "bell" : s3.state === "working" ? "activity" : s3.state === "done" ? "check" : "file-text",
@@ -4210,10 +4523,10 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
               onPress: () => picking || !s3.workspaceId ? choose(s3.id) : open(s3.id)
             }
           ) }),
-          !picking && !s3.workspaceId && /* @__PURE__ */ u5(Text, { size: "xs", muted: true, children: "Workspace unavailable" })
+          !picking && !s3.workspaceId && /* @__PURE__ */ u3(Text, { size: "xs", muted: true, children: "Workspace unavailable" })
         ] }),
-        !picking && /* @__PURE__ */ u5(Box, { shrink: false, direction: "row", align: "center", gap: "none", children: [
-          s3.workspaceId && /* @__PURE__ */ u5(
+        !picking && /* @__PURE__ */ u3(Box, { shrink: false, direction: "row", align: "center", gap: "none", children: [
+          s3.workspaceId && /* @__PURE__ */ u3(
             IconButton,
             {
               size: "sm",
@@ -4223,7 +4536,7 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
               onPress: () => open(s3.id)
             }
           ),
-          /* @__PURE__ */ u5(
+          /* @__PURE__ */ u3(
             Button,
             {
               size: "sm",
@@ -4241,11 +4554,11 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
     if (!entries.length) return null;
     const groups = title === "Starred" ? entries.map((s3) => ({ label: s3.title, sessions: [s3] })) : groupRuns(entries);
     const count = title === "Finished" && read(limit) === 25 ? 5 : read(limit);
-    return /* @__PURE__ */ u5(Stack, { gap: "xs", children: [
-      /* @__PURE__ */ u5(Row, { justify: "between", children: [
-        /* @__PURE__ */ u5(Text, { weight: "semibold", tone: title === "Needs you" ? "warning" : "accent", children: title }),
-        /* @__PURE__ */ u5(Row, { gap: "sm", children: [
-          working && /* @__PURE__ */ u5(
+    return /* @__PURE__ */ u3(Stack, { gap: "xs", children: [
+      /* @__PURE__ */ u3(Row, { justify: "between", children: [
+        /* @__PURE__ */ u3(Text, { weight: "semibold", tone: title === "Needs you" ? "warning" : "accent", children: title }),
+        /* @__PURE__ */ u3(Row, { gap: "sm", children: [
+          working && /* @__PURE__ */ u3(
             Checkbox,
             {
               label: "Hold order",
@@ -4256,25 +4569,25 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
               }
             }
           ),
-          /* @__PURE__ */ u5(Badge, { children: entries.length })
+          /* @__PURE__ */ u3(Badge, { children: entries.length })
         ] })
       ] }),
       groups.slice(0, count).map(
-        (group) => group.sessions.length === 1 ? sessionRow(group.sessions[0], title) : /* @__PURE__ */ u5(
+        (group) => group.sessions.length === 1 ? sessionRow(group.sessions[0], title) : /* @__PURE__ */ u3(
           Stack,
           {
             gap: "none",
             ...group.sessions.some((s3) => liveNow(s3) && s3.id === read(activeId)) ? { className: "active-runs" } : {},
             children: [
               locationRow(group.sessions[0]),
-              /* @__PURE__ */ u5(
+              /* @__PURE__ */ u3(
                 Collapsible,
                 {
                   title: group.sessions.length + " runs \xB7 " + group.label.slice(0, 95),
                   description: group.sessions[0].agent + " \xB7 " + stamp(group.sessions[0].updatedAt),
-                  children: /* @__PURE__ */ u5(Stack, { gap: "xs", children: [
+                  children: /* @__PURE__ */ u3(Stack, { gap: "xs", children: [
                     group.sessions.slice(0, read(limit)).map((s3) => sessionRow(s3, title)),
-                    group.sessions.length > read(limit) && /* @__PURE__ */ u5(Button, { variant: "ghost", onPress: () => set(limit, read(limit) + 25), children: "More runs" })
+                    group.sessions.length > read(limit) && /* @__PURE__ */ u3(Button, { variant: "ghost", onPress: () => set(limit, read(limit) + 25), children: "More runs" })
                   ] })
                 }
               )
@@ -4282,14 +4595,14 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
           }
         )
       ),
-      groups.length > count && /* @__PURE__ */ u5(Button, { variant: "ghost", onPress: () => set(limit, read(limit) + 25), children: "Show more" })
+      groups.length > count && /* @__PURE__ */ u3(Button, { variant: "ghost", onPress: () => set(limit, read(limit) + 25), children: "Show more" })
     ] });
   }
   function overview(data) {
     const tab = read(view);
     const all = data.sessions;
     if (tab === "Map")
-      return data.warnings.filter((w4) => !w4.startsWith("Showing the latest")).map((w4) => /* @__PURE__ */ u5(Text, { tone: "warning", size: "xs", children: w4 }));
+      return data.warnings.filter((w4) => !w4.startsWith("Showing the latest")).map((w4) => /* @__PURE__ */ u3(Text, { tone: "warning", size: "xs", children: w4 }));
     const link = read(origin);
     const projects = [...new Set(all.map((s3) => s3.project))].sort();
     const q3 = read(query).toLowerCase().trim();
@@ -4308,13 +4621,13 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
         markText(data.trail.marks?.[s3.id])
       ].join(" ").toLowerCase().includes(q3)
     );
-    const matches = read(starredOnly) ? found.filter((s3) => data.trail.marks?.[s3.id]?.star) : found;
-    const active = matches.filter((s3) => s3.state !== "history");
-    return /* @__PURE__ */ u5(Stack, { gap: "md", children: [
-      link ? /* @__PURE__ */ u5(Callout, { title: "Choose a continuation", children: [
-        /* @__PURE__ */ u5(Text, { children: sessionLabel(all.find((s3) => s3.id === link)) }),
-        /* @__PURE__ */ u5(Text, { muted: true, children: "Choosing a session adds this parent and keeps its existing connections." }),
-        /* @__PURE__ */ u5(
+    const matches2 = read(starredOnly) ? found.filter((s3) => data.trail.marks?.[s3.id]?.star) : found;
+    const active = matches2.filter((s3) => s3.state !== "history");
+    return /* @__PURE__ */ u3(Stack, { gap: "md", children: [
+      link ? /* @__PURE__ */ u3(Callout, { title: "Choose a continuation", children: [
+        /* @__PURE__ */ u3(Text, { children: sessionLabel(all.find((s3) => s3.id === link)) }),
+        /* @__PURE__ */ u3(Text, { muted: true, children: "Choosing a session adds this parent and keeps its existing connections." }),
+        /* @__PURE__ */ u3(
           Button,
           {
             size: "sm",
@@ -4334,18 +4647,18 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
           }
         )
       ] }) : null,
-      tab === "Outline" ? sessionMap(data, choose, edit2, linkFrom) : tab === "Visits" ? /* @__PURE__ */ u5(Stack, { children: [
-        /* @__PURE__ */ u5(Text, { muted: true, children: data.trail.visits.length ? "Sessions opened here and observed pane changes, newest first." : "Open a session in Trails to start your visit history." }),
-        /* @__PURE__ */ u5(Heading, { level: 3, children: "Session visits" }),
+      tab === "Outline" ? sessionMap(data, choose, edit2, linkFrom) : tab === "Visits" ? /* @__PURE__ */ u3(Stack, { children: [
+        /* @__PURE__ */ u3(Text, { muted: true, children: data.trail.visits.length ? "Sessions opened here and observed pane changes, newest first." : "Open a session in Trails to start your visit history." }),
+        /* @__PURE__ */ u3(Heading, { level: 3, children: "Session visits" }),
         data.trail.visits.map((v4) => {
           const s3 = all.find((s4) => s4.id === v4.id);
           return s3 && sessionRow(s3, "visit-" + v4.at, v4.at);
         }),
-        /* @__PURE__ */ u5(Heading, { level: 3, children: "Workspace activity" }),
-        /* @__PURE__ */ u5(Text, { muted: true, size: "xs", children: "Workspace changes observed while Trails is loaded." }),
-        /* @__PURE__ */ u5(List, { label: "Workspace activity", children: read(spaces).map((w4) => /* @__PURE__ */ u5(ListItem, { title: w4.name, icon: "folder", description: stamp(w4.at) + " \xB7 " + w4.branch })) })
-      ] }) : /* @__PURE__ */ u5(Stack, { gap: "md", children: [
-        /* @__PURE__ */ u5(
+        /* @__PURE__ */ u3(Heading, { level: 3, children: "Workspace activity" }),
+        /* @__PURE__ */ u3(Text, { muted: true, size: "xs", children: "Workspace changes observed while Trails is loaded." }),
+        /* @__PURE__ */ u3(List, { label: "Workspace activity", children: read(spaces).map((w4) => /* @__PURE__ */ u3(ListItem, { title: w4.name, icon: "folder", description: stamp(w4.at) + " \xB7 " + w4.branch })) })
+      ] }) : /* @__PURE__ */ u3(Stack, { gap: "md", children: [
+        /* @__PURE__ */ u3(
           Input,
           {
             type: "search",
@@ -4360,7 +4673,7 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
             }
           }
         ),
-        /* @__PURE__ */ u5(
+        /* @__PURE__ */ u3(
           Select,
           {
             label: "Project",
@@ -4376,8 +4689,8 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
             }
           }
         ),
-        tab === "Find" ? /* @__PURE__ */ u5(Stack, { children: [
-          /* @__PURE__ */ u5(
+        tab === "Find" ? /* @__PURE__ */ u3(Stack, { children: [
+          /* @__PURE__ */ u3(
             Checkbox,
             {
               label: "Starred only",
@@ -4385,14 +4698,14 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
               onChange: (v4) => set(starredOnly, v4)
             }
           ),
-          /* @__PURE__ */ u5(Row, { wrap: true, children: [
-            /* @__PURE__ */ u5(Button, { icon: "search", disabled: read(searching) || !q3, onPress: search, children: read(searching) ? "Searching locally\u2026" : "Search by meaning" }),
-            /* @__PURE__ */ u5(Button, { disabled: read(searching) || !q3, onPress: () => searchHistory(false), children: "Full history" }),
-            /* @__PURE__ */ u5(Button, { disabled: read(searching) || !q3, onPress: () => searchHistory(true), children: "Vector search" }),
-            (ranked || page2) && /* @__PURE__ */ u5(Button, { variant: "ghost", onPress: resetSearch, children: "Exact filter" })
+          /* @__PURE__ */ u3(Row, { wrap: true, children: [
+            /* @__PURE__ */ u3(Button, { icon: "search", disabled: read(searching) || !q3, onPress: search, children: read(searching) ? "Searching\u2026" : "Search by meaning" }),
+            /* @__PURE__ */ u3(Button, { disabled: read(searching) || !q3, onPress: () => searchHistory(false), children: "Full history" }),
+            /* @__PURE__ */ u3(Button, { disabled: read(searching) || !q3, onPress: () => searchHistory(true), children: "Vector search" }),
+            (ranked || page2) && /* @__PURE__ */ u3(Button, { variant: "ghost", onPress: resetSearch, children: "Exact filter" })
           ] }),
-          page2?.warnings.map((w4) => /* @__PURE__ */ u5(Text, { size: "xs", muted: true, children: w4 })),
-          page2?.cursor && /* @__PURE__ */ u5(
+          page2?.warnings.map((w4) => /* @__PURE__ */ u3(Text, { size: "xs", muted: true, children: w4 })),
+          page2?.cursor && /* @__PURE__ */ u3(
             Button,
             {
               disabled: read(searching),
@@ -4402,22 +4715,22 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
           ),
           !read(searching) && rows(
             page2 ? page2.semantic ? "Vector matches" : "Archive matches" : ranked ? "Semantic matches" : "Sessions",
-            matches
+            matches2
           ),
-          !read(searching) && !matches.length && /* @__PURE__ */ u5(Text, { muted: true, children: page2 ? "No visible matches on this page." : "No matches in loaded sessions." })
-        ] }) : /* @__PURE__ */ u5(Stack, { gap: "md", children: [
-          bookmarkList(data, matches),
-          returnPoints(data, matches, choose, q3 ? "" : read(project), edit2),
+          !read(searching) && !matches2.length && /* @__PURE__ */ u3(Text, { muted: true, children: page2 ? "No visible matches on this page." : "No matches in loaded sessions." })
+        ] }) : /* @__PURE__ */ u3(Stack, { gap: "md", children: [
+          bookmarkList(data, matches2),
+          returnPoints(data, matches2, choose, q3 ? "" : read(project), edit2),
           !q3 && !read(project) && daily(data, choose),
           rows(
             "Starred",
-            matches.filter(
+            matches2.filter(
               (s3) => data.trail.marks?.[s3.id]?.star && !data.trail.marks?.[s3.id]?.resume
             )
           ),
           rows(
             "Pinned",
-            matches.filter((s3) => data.trail.pins.includes(s3.id))
+            matches2.filter((s3) => data.trail.pins.includes(s3.id))
           ),
           ["waiting", "working", "done"].map(
             (state2) => rows(
@@ -4426,29 +4739,29 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
               state2 === "working"
             )
           ),
-          !active.length && /* @__PURE__ */ u5(Text, { muted: true, children: "No open sessions match. Use Find for recent history." })
+          !active.length && /* @__PURE__ */ u3(Text, { muted: true, children: "No open sessions match. Use Find for recent history." })
         ] })
       ] }),
-      data.warnings.map((w4) => /* @__PURE__ */ u5(Text, { size: "xs", muted: true, children: w4 }))
+      data.warnings.map((w4) => /* @__PURE__ */ u3(Text, { size: "xs", muted: true, children: w4 }))
     ] });
   }
   function Panel() {
     const data = read(snapshot);
     const current = data?.sessions.find((s3) => s3.id === read(selected));
-    return /* @__PURE__ */ u5(Stack, { gap: "md", children: [
-      /* @__PURE__ */ u5(Row, { gap: "none", children: [
-        /* @__PURE__ */ u5(Box, { width: header.titleWidth, justify: "center", children: /* @__PURE__ */ u5(Heading, { children: header.title }) }),
-        /* @__PURE__ */ u5(Box, { width: header.toolsWidth, align: "center", justify: "center", children: /* @__PURE__ */ u5(
+    return /* @__PURE__ */ u3(Stack, { gap: "md", children: [
+      /* @__PURE__ */ u3(Row, { gap: "none", children: [
+        /* @__PURE__ */ u3(Box, { width: header.titleWidth, justify: "center", children: /* @__PURE__ */ u3(Heading, { children: header.title }) }),
+        /* @__PURE__ */ u3(Box, { width: header.toolsWidth, align: "center", justify: "center", children: /* @__PURE__ */ u3(
           Button,
           {
             disabled: !data || !!current || !!read(origin),
             size: "sm",
             variant: "ghost",
-            onPress: () => set(showTools, !read(showTools)),
+            onPress: toggleTools,
             children: toolsLabel(data)
           }
         ) }),
-        /* @__PURE__ */ u5(
+        /* @__PURE__ */ u3(
           Box,
           {
             width: header.size,
@@ -4456,7 +4769,7 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
             shrink: false,
             align: "center",
             justify: "center",
-            children: read(busy2) ? /* @__PURE__ */ u5(Spinner, { label: "Refreshing sessions", labelHidden: true }) : /* @__PURE__ */ u5(
+            children: read(busy2) ? /* @__PURE__ */ u3(Spinner, { label: "Refreshing sessions", labelHidden: true }) : /* @__PURE__ */ u3(
               IconButton,
               {
                 variant: "ghost",
@@ -4474,7 +4787,7 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
           }
         )
       ] }),
-      !current && !read(origin) && /* @__PURE__ */ u5(Row, { gap: "none", children: header.tabs.map(({ label, width }) => /* @__PURE__ */ u5(Box, { width, height: header.size, align: "center", justify: "center", children: /* @__PURE__ */ u5(
+      !current && !read(origin) && /* @__PURE__ */ u3(Row, { gap: "none", children: header.tabs.map(({ label, width }) => /* @__PURE__ */ u3(Box, { width, height: header.size, align: "center", justify: "center", children: /* @__PURE__ */ u3(
         Button,
         {
           size: "sm",
@@ -4483,11 +4796,11 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
           children: label
         }
       ) })) }),
-      read(error) && /* @__PURE__ */ u5(Callout, { tone: "danger", children: read(error) }),
-      read(notice) && /* @__PURE__ */ u5(Callout, { tone: "warning", children: [
-        /* @__PURE__ */ u5(Text, { children: read(notice) }),
-        /* @__PURE__ */ u5(Row, { wrap: true, children: [
-          !current && read(noticeSession).startsWith("orca:") && /* @__PURE__ */ u5(
+      read(error) && /* @__PURE__ */ u3(Callout, { tone: "danger", children: read(error) }),
+      read(notice) && /* @__PURE__ */ u3(Callout, { tone: "warning", children: [
+        /* @__PURE__ */ u3(Text, { children: read(notice) }),
+        /* @__PURE__ */ u3(Row, { wrap: true, children: [
+          !current && read(noticeSession).startsWith("orca:") && /* @__PURE__ */ u3(
             Button,
             {
               size: "sm",
@@ -4499,20 +4812,21 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
               children: "Read conversation"
             }
           ),
-          /* @__PURE__ */ u5(Button, { size: "sm", variant: "ghost", onPress: () => set(notice, ""), children: "Dismiss" })
+          /* @__PURE__ */ u3(Button, { size: "sm", variant: "ghost", onPress: () => set(notice, ""), children: "Dismiss" })
         ] })
       ] }),
-      data?.naming?.issue && !read(showTools) && /* @__PURE__ */ u5(Callout, { tone: "warning", title: "Local title generation", children: [
+      data?.modelUrl === "" && !read(showTools) && /* @__PURE__ */ u3(Callout, { tone: "warning", children: "Cannot read the model URL. Open Tools to set it again." }),
+      data?.naming?.issue && !read(showTools) && /* @__PURE__ */ u3(Callout, { tone: "warning", title: "Title generation", children: [
         data.naming.issue,
         " Open Tools to retry."
       ] }),
-      data && !current && !read(origin) && read(showTools) && /* @__PURE__ */ u5(
+      data && !current && !read(origin) && read(showTools) && /* @__PURE__ */ u3(
         Card,
         {
           title: "Visible tools",
           description: "Uncheck a tool to hide its sessions throughout Trails. Saved links and visits are preserved.",
           children: [
-            /* @__PURE__ */ u5(Row, { wrap: true, children: data.tools?.map((agent) => /* @__PURE__ */ u5(
+            /* @__PURE__ */ u3(Row, { wrap: true, children: data.tools?.map((agent) => /* @__PURE__ */ u3(
               Checkbox,
               {
                 label: agent,
@@ -4521,12 +4835,12 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
                 onChange: (shown) => changeTool(agent, shown)
               }
             )) }),
-            data.projects && /* @__PURE__ */ u5(
+            data.projects && /* @__PURE__ */ u3(
               Collapsible,
               {
                 title: "Visible projects",
                 description: (data.hiddenProjects?.length ?? 0) + " hidden",
-                children: /* @__PURE__ */ u5(Stack, { gap: "xs", children: data.projects.map((p3) => /* @__PURE__ */ u5(
+                children: /* @__PURE__ */ u3(Stack, { gap: "xs", children: data.projects.map((p3) => /* @__PURE__ */ u3(
                   Checkbox,
                   {
                     label: p3,
@@ -4537,25 +4851,26 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
                 )) })
               }
             ),
-            data.naming && /* @__PURE__ */ u5(Stack, { gap: "xs", children: [
-              /* @__PURE__ */ u5(
+            modelSettings(data),
+            data.naming && /* @__PURE__ */ u3(Stack, { gap: "xs", children: [
+              /* @__PURE__ */ u3(
                 Checkbox,
                 {
-                  label: "Automatic local titles",
+                  label: data.modelUrl && data.modelUrl !== defaultModelUrl ? "Automatic titles" : "Automatic local titles",
                   checked: data.naming.enabled,
                   onChange: (enabled) => naming(enabled)
                 }
               ),
-              /* @__PURE__ */ u5(Text, { muted: true, size: "xs", children: "Names new replies and backfills visible history with the local model. Original titles stay searchable. Orca chat names only change when you sync." }),
-              /* @__PURE__ */ u5(Text, { muted: true, size: "xs", children: [
+              /* @__PURE__ */ u3(Text, { muted: true, size: "xs", children: "Names new replies and backfills visible history with the configured model. Original titles stay searchable. Orca chat names only change when you sync." }),
+              /* @__PURE__ */ u3(Text, { muted: true, size: "xs", children: [
                 data.naming.remaining,
                 " remaining \xB7 ",
                 data.naming.enabled ? "Enabled" : "Paused"
               ] }),
-              data.naming.issue && /* @__PURE__ */ u5(Callout, { tone: "warning", children: data.naming.issue }),
-              (!data.naming.enabled || data.naming.issue) && /* @__PURE__ */ u5(Button, { size: "sm", onPress: () => naming(true), children: "Resume backfill" })
+              data.naming.issue && /* @__PURE__ */ u3(Callout, { tone: "warning", children: data.naming.issue }),
+              (!data.naming.enabled || data.naming.issue) && /* @__PURE__ */ u3(Button, { size: "sm", onPress: () => naming(true), children: "Resume backfill" })
             ] }),
-            /* @__PURE__ */ u5(Button, { size: "sm", variant: "ghost", onPress: () => set(showTools, false), children: "Done" })
+            /* @__PURE__ */ u3(Button, { size: "sm", variant: "ghost", onPress: toggleTools, children: "Done" })
           ]
         }
       ),
@@ -4944,14 +5259,14 @@ button:disabled{opacity:.55;cursor:default}
       for (const edge of edges) {
         const a3 = positions.get(edge.parent), b3 = positions.get(edge.child);
         const x3 = a3.x + 98, y4 = a3.y + nodeHeight, u6 = b3.x + 98, v4 = b3.y;
-        const path2 = document.createElementNS(svg.namespaceURI, "path");
-        path2.setAttribute(
+        const path3 = document.createElementNS(svg.namespaceURI, "path");
+        path3.setAttribute(
           "d",
           `M${x3},${y4} C${x3},${y4 + 33} ${u6},${v4 - 33} ${u6},${v4 - 3} M${u6 - 4},${v4 - 9} l4,6 4,-6`
         );
-        if (edge.reason) path2.setAttribute("class", "guess");
+        if (edge.reason) path3.setAttribute("class", "guess");
         if (edge.fork) {
-          path2.setAttribute("class", "fork");
+          path3.setAttribute("class", "fork");
           const point = b3.session.forkItemId;
           if (point) {
             const mark = data.trail.marks?.[edge.parent]?.bookmarks?.find((x4) => x4.itemId === point);
@@ -4970,7 +5285,7 @@ button:disabled{opacity:.55;cursor:default}
             };
           }
         }
-        svg.append(path2);
+        svg.append(path3);
       }
       for (const { session: s3, x: x3, y: y4 } of nodes) {
         const b3 = document.createElement("button");
@@ -5148,7 +5463,7 @@ button:disabled{opacity:.55;cursor:default}
     graphActions.edit,
     graphActions.fail,
     (root, id, data) => {
-      const content = id && selectedAnnotations(id, data.trail.marks?.[id], "map", graphActions.edit);
+      const content = id && selectedAnnotations(id, data.trail.marks, "map", graphActions.edit);
       R(content, root);
     }
   );

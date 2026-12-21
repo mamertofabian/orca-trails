@@ -121,7 +121,7 @@ async function synthesize(model: Model, instruction: string, data: object) {
     data,
   )
   if (typeof summary !== 'string' || !summary.trim() || summary.length > 3000)
-    throw Error('No usable summary from local model.')
+    throw Error('No usable summary from the model.')
   return summary.trim().replace(/\*\*([^*]+)\*\*/g, '$1')
 }
 export async function* createSummary(

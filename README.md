@@ -2,7 +2,7 @@
 
 [![Trails for Orca. A glowing turquoise mountain path forks toward two summit flags.](marketplace/cover.webp)](https://orca.dev/plugins/mamertofabian/orca-trails)
 
-A sidebar for following work across Orca projects and keeping the connections between independent conversations. Built for Orca 1.4.314 on Linux. The sidebar bundle is included, so installation needs no build step. Summaries, automatic titles and semantic search use an optional local model.
+A sidebar for following work across Orca projects and keeping the connections between independent conversations. Built for Orca 1.4.314 on Linux. The sidebar bundle is included, so installation needs no build step. Summaries, automatic titles and semantic search use an optional model on this machine or a trusted HTTPS server.
 
 [Install](#install-on-macos-or-linux) · [Screenshots](#screenshots) · [Privacy and permissions](PRIVACY.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [MIT license](LICENSE)
 
@@ -85,13 +85,29 @@ Revisit a saved reply and browse the conversation around it.
 
 ![The Cache policy bookmark opens a Markdown reply about offline maps with previous and next reply buttons and a Find in chat phrase.](marketplace/bookmark.webp)
 
-## Optional local AI on a MacBook
+## Optional AI settings
 
-The following instructions assume [Homebrew](https://brew.sh/). The plugin has been tested on Linux. These macOS steps have not yet been tested on a MacBook.
+### Choose a model server
 
-### Set up the optional local LLM
+Open **Tools → Model server**. Each installation has its own settings. Trails uses the OpenAI-compatible Chat Completions API.
 
-Trails uses `http://127.0.0.1:1234/v1/chat/completions` on the Mac itself. The endpoint must accept requests without an API key or explicit model name, support JSON object responses and accept strict JSON Schema for daily briefings. If a compatible server is already listening on port 1234, skip to the verification step.
+| Setting | What to enter |
+| --- | --- |
+| Model URL | A server such as `http://127.0.0.1:1234`, an API base such as `https://desktop.example.ts.net:9443/v1` or `https://gateway.example/api/v1`, or the full chat completions URL. A bare server uses `/v1/chat/completions`. Other bases get `/chat/completions` appended. |
+| Model ID | The provider's exact model identifier. Leave blank if your server selects the model. |
+| API key | An optional token without the `Bearer` prefix. Leave blank for a keyless server. Trails uses the Authorization header. |
+
+Choose **Test connection** to send a sample prompt without session content. The test uses the entered settings without saving them. Choose **Save settings** to apply them. **Use localhost** followed by **Save settings** restores the default and removes the previous key. To remove only the key, choose **Remove saved key** and save. To replace it, type the new key and save. A saved key applies only to its exact endpoint. Changing the URL clears a typed key.
+
+**Cloud providers may charge for requests, including tests.** The selected server receives semantic search queries, briefing and summary inputs, and title requests. Pause automatic titles before switching if you want to avoid background requests. An enabled backfill can process visible history. Trails refuses redirects, requires HTTPS outside localhost, 127.0.0.1 and [::1], and never switches servers on failure. Credentials in URLs, query strings and fragments are unsupported. Vector search remains offline.
+
+Orca may ask for approval to add encrypted secret storage when updating Trails. Saving a key requires a working OS keyring. Only the plugin's own secrets are accessible. The server must support JSON object responses and strict JSON Schema for daily briefings. Providers that require a different API or authentication scheme need a compatible gateway.
+
+### Set up a local LLM on a MacBook
+
+These macOS instructions assume [Homebrew](https://brew.sh/).
+
+By default Trails uses `http://127.0.0.1:1234/v1/chat/completions` on the Mac itself. This example uses a server that selects the model and accepts requests without an API key. If a compatible server is already listening on port 1234, skip to the verification step.
 
 ```sh
 lsof -nP -iTCP:1234 -sTCP:LISTEN
@@ -105,7 +121,7 @@ llama-server -hf Qwen/Qwen3-4B-GGUF:Q4_K_M \
   --host 127.0.0.1 --port 1234 --ctx-size 16384 --parallel 1 --jinja
 ```
 
-Keep that Terminal window open while using AI features. Stop the server with **Ctrl+C** and run the same `llama-server` command to restart it. If port 1234 is occupied by another service, identify it before changing anything. The endpoint is currently fixed in `src/ai.ts`.
+Keep that Terminal window open while using AI features. Stop the server with **Ctrl+C** and run the same `llama-server` command to restart it. If port 1234 is occupied by another service, identify it before changing anything. To use another port, set the URL in **Tools → Model server**.
 
 ### Verify structured output
 
@@ -156,7 +172,7 @@ Both **Outline** pickers show the local date and time of the last update before 
 ## Keep your place across projects
 
 1. In **Details**, choose **Resume here** on the session you intend to return to. You can keep one return point per named project. **Continue** in **Now → Resume by project** opens its brief with your note and links to the last branch you visited. With a project selected and no return point, Now shows its last visited session if available.
-2. Choose **Add tags & note**. Add comma-separated tags and write the next step, such as “Review the narration after the audio branch finishes.” Press **Save**. Clear both fields and save to remove them. Each session supports 16 tags of up to 40 characters each and a 4,000-character note. Drafts stay separate while the panel remains loaded.
+2. Choose **Add tags & note**. Type comma-separated tags. Saved tags from visible sessions appear first, followed by matching presets such as `blocked`, `review` and `follow-up`. Click a suggestion or use ↑ and ↓ followed by Enter or Tab. Esc closes the suggestions. Enter without a selected suggestion saves the edit. Write the next step, such as “Review the narration after the audio branch finishes.” Press **Save**. Clear both fields and save to remove them. Each session supports 16 tags of up to 40 characters each and a 4,000-character note. Drafts stay separate while the panel remains loaded.
 3. Start a **New related chat** or use **Link continuation**. The parent stays marked even as you switch branches or projects. In Details, **From** and **Continued in** navigate the saved links and verified forks. Separate subagent work appears only when exposed as sessions and linked.
 4. Use **☆** to star as many sessions as you like. Stars are independent of pins and return points. **Find → Starred only** includes starred return points. Filter by note text or `#tag` in Find or Map. Stars and flags also appear in Outline.
 
@@ -210,13 +226,13 @@ Expect `(1, 384)`. If you use a different Python environment, make `ORCA_TRAILS_
 - **Tools → Automatic local titles** enables or pauses naming on this installation. While a panel is loaded, Trails works through visible history and sessions with replies, one at a time. It checks for changes on session refresh. It resumes from its cache when reopened. **Resume backfill** retries skipped items. The backfill covers the loaded history window.
 - **Details → Rename** assigns a protected local title. **Generate title** requests a fresh suggestion for sessions without a manual override. **Sync to Orca** applies the displayed saved title to a supported native chat through the Orca CLI. Sync is an explicit per-chat action. Original titles remain searchable and serve as input to lineage suggestions.
 - **Map** collapses recurring runs while preserving selected, pinned and connected nodes. Use the run selector or expand the group. **Outline** offers a second picker for individual runs.
-- Naming sends bounded dialogue excerpts to the loopback model. It uses the latest reply when available, or reads the first and last 192 KiB of matching local Claude or Codex transcript files for user and assistant text. If dialogue is unavailable it can use the original title alone. The cache records original and displayed titles, manual status and a reply fingerprint or activity timestamp. Raw dialogue is not cached.
+- Naming sends bounded dialogue excerpts to the configured model. It uses the latest reply when available, or reads the first and last 192 KiB of matching local Claude or Codex transcript files for user and assistant text. If dialogue is unavailable it can use the original title alone. The cache records original and displayed titles, manual status and a reply fingerprint or activity timestamp. Raw dialogue is not cached.
 
 ## Local AI
 
 **Summarize locally** reviews user and assistant dialogue, the latest reply and up to five matching Insights. It processes long transcripts in segments, combines the findings and reports goals, decisions, progress and open actions. It labels partial coverage, including skipped records over 2 MiB, sensitive lines removed and transcripts over 64 MiB (first and last 32 MiB). If a local transcript is missing it can use the bounded Orca conversation reader. **Stop review** prevents further segments. Summaries are temporary and cleared on refresh.
 
-**Find → Search by meaning** sends only the search phrase to the model. Trails ranks the loaded titles, reply excerpts, workspace and project names using the original terms and related terms generated by the model. Select **Exact filter** to return to substring matches. The model endpoint is `http://127.0.0.1:1234/v1/chat/completions`. It must accept JSON responses. The worker refuses redirects and reports failures without switching to a cloud model.
+**Find → Search by meaning** sends only the search phrase to the model. Trails ranks the loaded titles, reply excerpts, workspace and project names using the original terms and related terms generated by the model. Select **Exact filter** to return to substring matches. The configured server must accept JSON responses. The worker refuses redirects and reports failures without switching to a cloud model.
 
 ## Local data and access
 
