@@ -58,6 +58,7 @@ export type Insight = {
   tags: string[]
   date: string
 }
+export type TabGuide = { pane: string; position: number; total: number; title: string }
 export type Destination = {
   itemId?: string
   target: 'details' | 'link'
@@ -154,7 +155,7 @@ declare module 'orca' {
     'trails.brief': { input: { id: string }; output: { insights: Insight[] } }
     'trails.open': {
       input: { id: string; resume?: boolean }
-      output: { opened: boolean; exact?: boolean; message?: string }
+      output: { opened: boolean; exact?: boolean; message?: string; guide?: TabGuide }
     }
   }
 }

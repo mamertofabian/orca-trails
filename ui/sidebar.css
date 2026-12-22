@@ -506,3 +506,23 @@ hr {
 .tag-options [aria-selected='true'] {
   background: color-mix(in srgb, var(--cyan) 16%, transparent);
 }
+
+.tab-guide {
+  position: fixed;
+  z-index: 6;
+  inset-inline: 10px;
+  bottom: 10px;
+  background: var(--surface);
+  border: 1px solid var(--cyan);
+  border-radius: 10px;
+  box-shadow: 0 4px 20px #0004;
+}
+.tab-guide .bg-muted {
+  background: var(--line);
+}
+.tab-guide .text.sm {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}

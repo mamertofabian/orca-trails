@@ -1076,6 +1076,7 @@ test('named replies in Now can be read and renamed without marking the latest re
   }
   const session = {
     id: 'orca:root',
+    paneKey: 'structured-agent-session-root:group',
     title: 'Main',
     originalTitle: 'Earlier title',
     project: 'Demo',
@@ -1101,7 +1102,7 @@ test('named replies in Now can be read and renamed without marking the latest re
         'trails.open': ({ id, resume }) => {
           assert.ok(!resume)
           calls.push(id)
-          return { opened: true }
+          return { opened: true, exact: false, guide: { pane: '', position: 2, total: 5, title: 'Main' } }
         },
         'trails.edit': (c) => {
           calls.push(c.action + ' ' + c.itemId + ' ' + c.name)
@@ -1123,6 +1124,7 @@ test('named replies in Now can be read and renamed without marking the latest re
   assert.deepEqual(calls, [])
   await view.press({ text: 'Open workspace' })
   assert.deepEqual(calls.splice(0), ['orca:root'])
+  assert.ok(view.find({ text: 'Tab 2 of 5' }))
   await view.type({ label: 'Bookmark name' }, 'Story arc', { replace: true })
   await view.press({ text: 'Save bookmark' })
   assert.deepEqual(calls, ['bookmark specific Story arc'])

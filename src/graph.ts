@@ -13,6 +13,7 @@ export function createGraph(
   navigate: (destination: Destination) => unknown,
   edit: (change: Change) => Promise<boolean>,
   report: (err: unknown) => void,
+  open: (id: string) => Promise<void>,
   resume: (id: string) => Promise<void>,
   renderAnnotations: (root: HTMLElement, id: string, data: Snapshot) => void,
 ) {
@@ -163,22 +164,7 @@ export function createGraph(
     }
     const row = text('div', '')
     row.className = 'row'
-    if (s.workspaceId)
-      button(
-        'Open workspace',
-        async () => {
-          const result = await orca.plugin.request('trails.open', { id })
-          if (!result.opened) throw Error('Workspace could not be opened.')
-          if (result.message) {
-            report(result.message)
-            return
-          }
-          if (result.exact === false && s.paneKey) return
-          await edit({ action: 'visit', id })
-        },
-        row,
-        true,
-      )
+    if (s.workspaceId) button('Open workspace', () => open(id), row, true)
     if (canResume(s)) button('Resume in terminal', () => resume(id), row)
     button('Details', () => navigate({ target: 'details', id }), row)
     button(mark?.star ? '★ Unstar' : '☆ Star', () => edit({ id, action: 'star' }), row)

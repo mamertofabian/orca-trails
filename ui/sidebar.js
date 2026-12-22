@@ -3505,7 +3505,7 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
         set(state, { ...base, error: e3 instanceof Error ? e3.message : String(e3) });
     }
   }
-  function responseReader(data, edit3, choose2) {
+  function responseReader(data, edit3, choose2, requestOpen2) {
     const current = read(state);
     if (!current) return null;
     const { id, itemId, page: page2, reply, error: error2 } = current;
@@ -3524,7 +3524,7 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
     async function workspace() {
       const version = sequence;
       try {
-        const result = await plugin.request("trails.open", { id });
+        const result = await requestOpen2(id);
         if (!result.opened) throw Error("Could not open this workspace.");
         if (sequence === version) set(state, { ...current, error: void 0 });
       } catch (e3) {
@@ -3943,6 +3943,7 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
     set(modelError, "");
   }
   function toggleTools() {
+    clearGuide();
     editModel(null);
     set(showTools, !read(showTools));
   }
@@ -4219,6 +4220,7 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
     return JSON.stringify([read(view), read(selected), activeReply(), read(showTools), read(origin)]);
   }
   var graphActions = {
+    open,
     resume: resumeSession,
     edit: edit2,
     fail,
@@ -4277,6 +4279,9 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
         if (read(project) && !next.sessions.some((s3) => s3.project === read(project))) set(project, "");
         if (!next.revalidate) orderWorking(next);
         if (focusBefore === focusRevision) set(activeId, next.activeId ?? null);
+        const target = read(guide);
+        if (target && !next.sessions.some((s3) => s3.id === target.id))
+          clearGuide();
         set(snapshot, next);
         if (!next.revalidate) void pump();
         return next.revalidate;
@@ -4286,6 +4291,8 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
     }
   }
   function setup(ctx) {
+    clearGuide();
+    ctx.signal.addEventListener("abort", clearGuide, { once: true });
     editModel(null);
     refresh = refreshQueue(ctx.signal);
     pump = titlePump(
@@ -4300,6 +4307,7 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
       plugin.on("trails.focus", ({ id }) => {
         focusRevision++;
         set(activeId, id);
+        if (id && read(guide)?.id === id) clearGuide();
       }),
       plugin.on("trails.observed", ({ id, at }) => {
         const data = read(snapshot);
@@ -4338,6 +4346,7 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
     }
   }
   function navigate(tab) {
+    clearGuide();
     cancelClear();
     closeReader();
     resetSearch();
@@ -4358,6 +4367,7 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
     }
   }
   async function choose(id) {
+    clearGuide();
     cancelClear();
     closeReader();
     set(error, "");
@@ -4400,11 +4410,57 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
         set(notes, e3 instanceof Error ? e3.message : String(e3));
     }
   }
+  var guide = atom(null);
+  var guideTimer;
+  var navigation = 0;
+  function clearGuide() {
+    navigation++;
+    clearTimeout(guideTimer);
+    if (read(guide)) set(guide, null);
+  }
+  var guideProps = { className: "tab-guide", padding: "md", gap: "xs" };
+  function tabGuide(data) {
+    const target = read(guide);
+    if (!target || !data.sessions.some(
+      (s3) => s3.id === target.id && s3.paneKey && !s3.archived && s3.state !== "history"
+    ))
+      return null;
+    const { pane, position, total, title } = target;
+    return /* @__PURE__ */ u3(Stack, { ...guideProps, children: [
+      /* @__PURE__ */ u3(Row, { justify: "between", children: [
+        /* @__PURE__ */ u3(Text, { weight: "semibold", children: (pane ? pane + " pane \xB7 " : "") + "Tab " + position + " of " + total }),
+        /* @__PURE__ */ u3(Button, { size: "xs", variant: "ghost", tooltip: "Close tab guide", onPress: clearGuide, children: "\u2715" })
+      ] }),
+      total <= 40 && /* @__PURE__ */ u3(Row, { gap: "xs", children: Array.from({ length: total }, (_4, i3) => /* @__PURE__ */ u3(
+        Box,
+        {
+          grow: true,
+          width: 0,
+          height: 7,
+          radius: "sm",
+          background: i3 + 1 === position ? "accent" : "muted"
+        }
+      )) }),
+      title && /* @__PURE__ */ u3(Text, { size: "sm", children: title })
+    ] });
+  }
+  async function requestOpen(id, resume = false) {
+    clearGuide();
+    const token = navigation;
+    const before = focusRevision;
+    const screen = screenKey();
+    const result = await plugin.request("trails.open", { id, resume });
+    if (result.opened && result.guide && token === navigation && screen === screenKey() && (before === focusRevision || read(activeId) !== id)) {
+      set(guide, { ...result.guide, id });
+      guideTimer = setTimeout(clearGuide, 1e4);
+    }
+    return result;
+  }
   async function open(id, resume = false) {
     set(notice, "");
     set(error, "");
     try {
-      const result = await plugin.request("trails.open", { id, resume });
+      const result = await requestOpen(id, resume);
       if (!result.opened) set(error, "Orca could not focus the requested workspace or terminal.");
       else if (result.message) {
         set(noticeSession, id);
@@ -5004,7 +5060,8 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
           ]
         }
       ),
-      data && (responseReader(data, edit2, choose) ?? (current ? brief(current, data) : overview(data)))
+      data && (responseReader(data, edit2, choose, requestOpen) ?? (current ? brief(current, data) : overview(data))),
+      data && tabGuide(data)
     ] });
   }
 
@@ -5153,7 +5210,7 @@ button:disabled{opacity:.55;cursor:default}
   }
 
   // ../src/graph.ts
-  function createGraph(root, navigate2, edit3, report3, resume, renderAnnotations) {
+  function createGraph(root, navigate2, edit3, report3, open2, resume, renderAnnotations) {
     root.classList.add("trails-graph");
     root.innerHTML = `
 <div class="graph-filters">
@@ -5292,22 +5349,7 @@ button:disabled{opacity:.55;cursor:default}
       }
       const row2 = text("div", "");
       row2.className = "row";
-      if (s3.workspaceId)
-        button(
-          "Open workspace",
-          async () => {
-            const result = await orca.plugin.request("trails.open", { id });
-            if (!result.opened) throw Error("Workspace could not be opened.");
-            if (result.message) {
-              report3(result.message);
-              return;
-            }
-            if (result.exact === false && s3.paneKey) return;
-            await edit3({ action: "visit", id });
-          },
-          row2,
-          true
-        );
+      if (s3.workspaceId) button("Open workspace", () => open2(id), row2, true);
       if (canResume(s3)) button("Resume in terminal", () => resume(id), row2);
       button("Details", () => navigate2({ target: "details", id }), row2);
       button(mark?.star ? "\u2605 Unstar" : "\u2606 Star", () => edit3({ id, action: "star" }), row2);
@@ -5594,6 +5636,7 @@ button:disabled{opacity:.55;cursor:default}
     graphActions.navigate,
     graphActions.edit,
     graphActions.fail,
+    graphActions.open,
     graphActions.resume,
     (root, id, data) => {
       const content = id && selectedAnnotations(id, data.trail.marks, "map", graphActions.edit);

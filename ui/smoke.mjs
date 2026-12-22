@@ -87,7 +87,10 @@ try {
         async request(name, input) {
           window.calls.push([name, input])
           if (name === 'trails.list')
-            return { sessions, trail, activeId: '0', tools: ['codex', 'claude'], warnings: [] }
+            return { sessions, trail, activeId: location.hash === '#guide' ? '1' : '0', tools: ['codex', 'claude'], warnings: [] }
+          if (name === 'trails.open' && location.hash === '#guide') {
+            return { opened: true, exact: false, guide: { pane: 'Right', position: 3, total: 4, title: 'Native title' } }
+          }
           if (name === 'trails.open' && location.hash === '#resume') return { opened: true }
           if (name === 'trails.model') {
             if (input.url === 'https://offline.example') throw Error('Model offline')
@@ -593,6 +596,30 @@ try {
   await click('Done')
   assert.equal(await urgentGroup.count(), 0)
   assert.equal(await button('#urgent').count(), 1)
+  await page.goto('about:blank')
+  await page.goto(new URL('../' + manifest.contributes.panels[0].entry + '#guide', import.meta.url).href)
+  const cacheRow = page.locator('.session-row').filter({ hasText: 'Cache tiles' }).first()
+  await cacheRow.waitFor()
+  // Simulate the last poll still pointing at a tab the user just left.
+  await page.evaluate(() => window.focusSession('1'))
+  const initialRows = await positions()
+  await cacheRow.locator('.entry').click()
+  const guide = page.locator('.tab-guide')
+  await guide.waitFor()
+  assert.match(await guide.innerText(), /Right pane · Tab 3 of 4/)
+  assert.match(await guide.innerText(), /Native title/)
+  assert.equal(await guide.locator('.bg-accent').count(), 1)
+  assert.ok(await guide.evaluate((el) => {
+    const rect = el.getBoundingClientRect()
+    return el.contains(document.elementFromPoint(rect.x + 15, rect.y + 15))
+  }))
+  assert.deepEqual(await positions(), initialRows)
+  await click('Refresh')
+  await button('Refresh').waitFor()
+  assert.equal(await guide.count(), 1)
+  await page.evaluate(() => window.focusSession('1'))
+  assert.equal(await guide.count(), 0)
+  assert.ok(!(await page.evaluate(() => window.calls)).some(([name]) => name === 'trails.edit'))
   assert.deepEqual(errors, [])
   console.log('Sidebar navigation, inline annotations, filters, map, bookmarks and Markdown passed')
 } finally {

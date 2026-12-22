@@ -1,7 +1,7 @@
 import { canResume } from './resume'
 import type { OrcaWorkerApi } from 'orca/worker'
 import { searchArchive, restoreArchive } from './archive'
-import { focusSession, observedFocus, readConversation } from './focus'
+import { focusSession, locateChat, observedFocus, readConversation } from './focus'
 import { response, responses } from './responses'
 import { discover } from './sessions'
 import { lookupInsights } from './insights'
@@ -467,7 +467,21 @@ export function register(
         opened: (await orca.host.call('terminal.focus', { terminalId: result.terminalId })).focused,
       }
     }
-    return focusSession(orca, s)
+    const result = await focusSession(orca, s)
+    if (result.opened && !s.archived && s.state !== 'history' &&
+        s.paneKey?.startsWith('structured-agent-session-')) {
+      try {
+        const guide = await locateChat(s)
+        if (guide && visible(s)) {
+          // The on-click read can see a tab switch before the next passive poll.
+          if (active?.id === id) publishFocus()
+          return { ...result, guide }
+        }
+      } catch {
+        orca.log('Chat tab position unavailable. Refresh Trails to update open sessions.')
+      }
+    }
+    return result
   })
   // Focus is transient. The initial pane and losing focus aren't visits.
   let active: Pick<Session, 'id' | 'paneKey'> | null = null

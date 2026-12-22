@@ -10,6 +10,7 @@ const update = createGraph(
   graphActions.navigate,
   graphActions.edit,
   graphActions.fail,
+  graphActions.open,
   graphActions.resume,
   (root, id, data) => {
     const content = id && selectedAnnotations(id, data.trail.marks, 'map', graphActions.edit)

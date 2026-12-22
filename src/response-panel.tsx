@@ -72,6 +72,7 @@ export function responseReader(
   data: Snapshot,
   edit: (change: Change) => Promise<boolean>,
   choose: (id: string) => unknown,
+  requestOpen: (id: string) => Promise<{ opened: boolean }>,
 ) {
   const current = read(state)
   if (!current) return null
@@ -95,7 +96,7 @@ export function responseReader(
   async function workspace() {
     const version = sequence
     try {
-      const result = await plugin.request('trails.open', { id })
+      const result = await requestOpen(id)
       if (!result.opened) throw Error('Could not open this workspace.')
       if (sequence === version) set(state, { ...current!, error: undefined })
     } catch (e) {

@@ -26,7 +26,7 @@ import {
   Separator,
   type PanelContext,
 } from 'orca'
-import type { Snapshot, Change, Insight, Session, Destination, ModelSettings } from './protocol'
+import type { Snapshot, Change, Insight, Session, Destination, ModelSettings, TabGuide } from './protocol'
 import { center, sessionMap, seedMap } from './map'
 import { daily, gitPanel } from './briefing-panel'
 import {
@@ -279,6 +279,7 @@ function editModel(value: ModelDraft | null) {
   set(modelError, '')
 }
 function toggleTools() {
+  clearGuide()
   editModel(null)
   set(showTools, !read(showTools))
 }
@@ -587,6 +588,7 @@ export function screenKey() {
   return JSON.stringify([read(view), read(selected), activeReply(), read(showTools), read(origin)])
 }
 export const graphActions = {
+  open,
   resume: resumeSession,
   edit,
   fail,
@@ -651,6 +653,9 @@ async function loadSnapshot(signal: AbortSignal, preferCache: boolean) {
       // Only live data can start a new five-minute window.
       if (!next.revalidate) orderWorking(next)
       if (focusBefore === focusRevision) set(activeId, next.activeId ?? null)
+      const target = read(guide)
+      if (target && !next.sessions.some((s) => s.id === target.id))
+        clearGuide()
       set(snapshot, next)
       if (!next.revalidate) void pump()
       return next.revalidate
@@ -660,6 +665,8 @@ async function loadSnapshot(signal: AbortSignal, preferCache: boolean) {
   }
 }
 export function setup(ctx: PanelContext) {
+  clearGuide()
+  ctx.signal.addEventListener('abort', clearGuide, { once: true })
   editModel(null)
   refresh = refreshQueue(ctx.signal)
   pump = titlePump(
@@ -674,6 +681,7 @@ export function setup(ctx: PanelContext) {
     plugin.on('trails.focus', ({ id }) => {
       focusRevision++
       set(activeId, id)
+      if (id && read(guide)?.id === id) clearGuide()
     }),
     plugin.on('trails.observed', ({ id, at }) => {
       const data = read(snapshot)
@@ -712,6 +720,7 @@ async function edit(change: Change, onError = fail) {
   }
 }
 function navigate(tab: string) {
+  clearGuide()
   cancelClear()
   closeReader()
   resetSearch()
@@ -732,6 +741,7 @@ function includeArchiveHit(id: string) {
   }
 }
 async function choose(id: string) {
+  clearGuide()
   cancelClear()
   closeReader()
   set(error, '')
@@ -776,11 +786,71 @@ async function loadBrief(id: string) {
       set(notes, e instanceof Error ? e.message : String(e))
   }
 }
+const guide = atom<(TabGuide & { id: string }) | null>(null)
+let guideTimer: ReturnType<typeof setTimeout> | undefined
+let navigation = 0
+function clearGuide() {
+  navigation++
+  clearTimeout(guideTimer)
+  if (read(guide)) set(guide, null)
+}
+const guideProps = { className: 'tab-guide', padding: 'md', gap: 'xs' } as const
+function tabGuide(data: Snapshot) {
+  const target = read(guide)
+  if (
+    !target ||
+    !data.sessions.some(
+      (s) => s.id === target.id && s.paneKey && !s.archived && s.state !== 'history',
+    )
+  )
+    return null
+  const { pane, position, total, title } = target
+  return (
+    <Stack {...guideProps}>
+      <Row justify="between">
+        <Text weight="semibold">
+          {(pane ? pane + ' pane · ' : '') + 'Tab ' + position + ' of ' + total}
+        </Text>
+        <Button size="xs" variant="ghost" tooltip="Close tab guide" onPress={clearGuide}>
+          ✕
+        </Button>
+      </Row>
+      {total <= 40 && (
+        <Row gap="xs">
+          {Array.from({ length: total }, (_, i) => (
+            <Box
+              grow
+              width={0}
+              height={7}
+              radius="sm"
+              background={i + 1 === position ? 'accent' : 'muted'}
+            />
+          ))}
+        </Row>
+      )}
+      {title && <Text size="sm">{title}</Text>}
+    </Stack>
+  )
+}
+async function requestOpen(id: string, resume = false) {
+  clearGuide()
+  const token = navigation
+  const before = focusRevision
+  const screen = screenKey()
+  const result = await plugin.request('trails.open', { id, resume })
+  // The worker checked the layout on click. A cached Active badge can lag behind it.
+  if (result.opened && result.guide && token === navigation && screen === screenKey() &&
+      (before === focusRevision || read(activeId) !== id)) {
+    set(guide, { ...result.guide, id })
+    guideTimer = setTimeout(clearGuide, 10000)
+  }
+  return result
+}
 async function open(id: string, resume = false) {
   set(notice, '')
   set(error, '')
   try {
-    const result = await plugin.request('trails.open', { id, resume })
+    const result = await requestOpen(id, resume)
     if (!result.opened) set(error, 'Orca could not focus the requested workspace or terminal.')
     else if (result.message) {
       set(noticeSession, id)
@@ -1565,7 +1635,8 @@ export default function Panel() {
         </Card>
       )}
       {data &&
-        (responseReader(data, edit, choose) ?? (current ? brief(current, data) : overview(data)))}
+        (responseReader(data, edit, choose, requestOpen) ?? (current ? brief(current, data) : overview(data)))}
+      {data && tabGuide(data)}
     </Stack>
   )
 }

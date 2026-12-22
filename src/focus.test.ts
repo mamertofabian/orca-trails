@@ -1,5 +1,5 @@
 import { assert, test, mountWorker, mockHost } from 'orca/testing'
-import { focusSession, readConversation, selectedSession, observedFocus } from './focus'
+import { focusSession, readConversation, selectedSession, observedFocus, locateChat } from './focus'
 import type { Session } from './protocol'
 const session: Session = {
   id: 'orca:one',
@@ -119,7 +119,7 @@ test('repeated chat clicks leave the focused workspace in place without claiming
   assert.deepEqual(host.callsOf('workspace.open'), [])
   await worker.deactivate()
 })
-test('profile observation follows active group instead of a background terminal', async () => {
+test('profile metadata identifies active panes and locates duplicate chat titles in another workspace', async () => {
   const { mkdtemp, mkdir, writeFile, rm } = await import('node:fs/promises')
   const { tmpdir } = await import('node:os')
   const { join } = await import('node:path')
@@ -150,12 +150,70 @@ test('profile observation follows active group instead of a background terminal'
         ],
       )
       add(['terminalLayoutsByTabId', 'tab'], { activeLeafId: 'leaf' })
+      const target = 'structured-agent-session-two'
+      add(
+        ['tabGroups', 'other'],
+        [
+          { id: 'right', activeTabId: 'editor', tabOrder: ['file', 'terminal', target, 'editor'] },
+          {
+            id: 'left',
+            activeTabId: 'structured-agent-session-three',
+            tabOrder: ['structured-agent-session-three'],
+          },
+        ],
+      )
+      add(['activeGroupIdByWorktree', 'other'], 'left')
+      add(['tabGroupLayouts', 'other'], {
+        type: 'split',
+        direction: 'horizontal',
+        first: { type: 'leaf', groupId: 'left' },
+        second: { type: 'leaf', groupId: 'right' },
+      })
+      add(
+        ['unifiedTabs', 'other'],
+        [
+          ...['file', 'editor', 'terminal'].map((id) => ({ id, groupId: 'right' })),
+          {
+            id: target,
+            entityId: 'two',
+            groupId: 'right',
+            contentType: 'agent-session',
+            label: 'Review',
+          },
+          {
+            id: 'structured-agent-session-three',
+            entityId: 'three',
+            groupId: 'left',
+            contentType: 'agent-session',
+            label: 'Review',
+          },
+        ],
+      )
     } finally {
       db.close()
     }
     const chat = { ...session, id: 'orca:chat', paneKey: 'structured-agent-session-one:group' }
     assert.equal(await observedFocus([session, chat], root), chat.id)
     assert.equal(await observedFocus([session], root), null)
+    const target = { ...session, id: 'orca:two', paneKey: 'structured-agent-session-two:group' }
+    assert.deepEqual(await locateChat(target, root), {
+      pane: 'Right',
+      position: 3,
+      total: 4,
+      title: 'Review',
+    })
+    await assert.rejects(locateChat({ ...target, id: 'orca:wrong' }, root))
+    assert.equal(
+      await locateChat(
+        {
+          ...target,
+          id: 'orca:three',
+          paneKey: 'structured-agent-session-three:group',
+        },
+        root,
+      ),
+      null,
+    )
   } finally {
     await rm(root, { recursive: true, force: true })
   }
