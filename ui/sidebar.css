@@ -511,7 +511,7 @@ hr {
   position: fixed;
   z-index: 6;
   inset-inline: 10px;
-  bottom: 10px;
+  top: 10px;
   background: var(--surface);
   border: 1px solid var(--cyan);
   border-radius: 10px;

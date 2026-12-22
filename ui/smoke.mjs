@@ -73,6 +73,7 @@ try {
     window.calls = []
     const on = (event, handler) => {
       if (event === 'trails.modelChanged') window.changeServer = (url) => handler({ url })
+      if (event === 'agent.status.changed') window.refreshSessions = handler
       if (event === 'trails.focus') window.focusSession = (id) => handler({ id })
       return { dispose() {} }
     }
@@ -606,6 +607,7 @@ try {
   await cacheRow.locator('.entry').click()
   const guide = page.locator('.tab-guide')
   await guide.waitFor()
+  assert.equal((await guide.boundingBox()).y, 10)
   assert.match(await guide.innerText(), /Right pane · Tab 3 of 4/)
   assert.match(await guide.innerText(), /Native title/)
   assert.equal(await guide.locator('.bg-accent').count(), 1)
@@ -614,10 +616,16 @@ try {
     return el.contains(document.elementFromPoint(rect.x + 15, rect.y + 15))
   }))
   assert.deepEqual(await positions(), initialRows)
-  await click('Refresh')
-  await button('Refresh').waitFor()
+  // The guide temporarily covers the header. A background refresh must not dismiss it.
+  await page.evaluate(() => window.refreshSessions())
+  await page.waitForFunction(() => window.calls.filter(([name]) => name === 'trails.list').length === 2)
   assert.equal(await guide.count(), 1)
   await page.evaluate(() => window.focusSession('1'))
+  assert.equal(await guide.count(), 0)
+  await cacheRow.locator('.entry').click()
+  await guide.getByTitle('Close tab guide').click()
+  await click('Refresh')
+  await button('Refresh').waitFor()
   assert.equal(await guide.count(), 0)
   assert.ok(!(await page.evaluate(() => window.calls)).some(([name]) => name === 'trails.edit'))
   assert.deepEqual(errors, [])
