@@ -2538,9 +2538,10 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
     return results2.reverse().sort((a3, b3) => b3.score - a3.score);
   }
   function refLabel(s3) {
-    if (s3.branch === "HEAD") return "Detached HEAD";
-    if (s3.branch) return "\u2387 " + s3.branch;
-    return s3.workspace === "No workspace" ? s3.workspace : "Workspace \xB7 " + s3.workspace;
+    const host = s3.remoteHost ? "Remote \xB7 " + s3.remoteHost + " \xB7 " : "";
+    if (s3.branch === "HEAD") return host + "Detached HEAD";
+    if (s3.branch) return host + "\u2387 " + s3.branch;
+    return host + (s3.workspace === "No workspace" ? s3.workspace : "Workspace \xB7 " + s3.workspace);
   }
 
   // ../src/location.tsx
@@ -2882,7 +2883,7 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
     for (const s3 of sessions) {
       const original = s3.originalTitle ?? s3.title;
       const label = /^this is an? (.{1,70}?) session[.!]/i.exec(original)?.[1] ?? original;
-      const key = JSON.stringify([s3.project, s3.workspaceId, s3.workspace, s3.branch, s3.agent, original]);
+      const key = JSON.stringify([s3.project, s3.remoteHost, s3.workspaceId, s3.workspace, s3.branch, s3.agent, original]);
       const group = groups.get(key) ?? { key, label, sessions: [] };
       group.sessions.push(s3);
       groups.set(key, group);
@@ -3413,7 +3414,7 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
     ] });
   }
   function gitPanel(s3) {
-    if (!s3.workspaceId) return null;
+    if (!s3.workspaceId || s3.remoteHost) return null;
     return report2(JSON.stringify([s3.workspaceId, s3.branch, s3.updatedAt]), s3.id);
   }
   function daily(data, choose2) {
@@ -3429,7 +3430,7 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
     const resumed = data.trail.visits.map((v4) => data.sessions.find((s3) => s3.id === v4.id)).find((s3) => s3 && !s3.archived);
     const workspaces = /* @__PURE__ */ new Map();
     for (const s3 of recent)
-      if (s3.workspaceId && !workspaces.has(s3.workspaceId)) workspaces.set(s3.workspaceId, s3);
+      if (!s3.remoteHost && s3.workspaceId && !workspaces.has(s3.workspaceId)) workspaces.set(s3.workspaceId, s3);
     return /* @__PURE__ */ u3(
       Collapsible,
       {
@@ -4085,11 +4086,12 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
     ] });
   }
   var savingTool = atom(false);
-  async function changeTool(agent, shown, projectFilter = false) {
+  async function changeTool(agent, shown, kind = "tool") {
     set(savingTool, true);
     set(error, "");
     try {
-      if (projectFilter) await plugin.request("trails.project", { project: agent, hidden: !shown });
+      if (kind === "environment") await plugin.request("trails.environment", { id: agent, enabled: shown });
+      else if (kind === "project") await plugin.request("trails.project", { project: agent, hidden: !shown });
       else await plugin.request("trails.tool", { agent, hidden: !shown });
       revision++;
       resetSearch();
@@ -4266,7 +4268,7 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
     const before = revision;
     const focusBefore = focusRevision;
     try {
-      const next = await plugin.request("trails.list", { preferCache }, { signal });
+      const next = await plugin.request("trails.list", { preferCache }, { signal, timeoutMs: 2e4 });
       if (signal.aborted) return;
       if (before === revision) {
         const id = read(selected);
@@ -4466,7 +4468,7 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
         set(noticeSession, id);
         set(notice, result.message);
       } else {
-        if (result.exact === false && read(snapshot)?.sessions.some((s3) => s3.id === id && s3.paneKey))
+        if (result.exact === false && read(snapshot)?.sessions.some((s3) => s3.id === id && (s3.paneKey || s3.remoteHost)))
           return;
         includeArchiveHit(id);
         await edit2({ id, action: "visit" });
@@ -4528,7 +4530,7 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
       stamp(s3.updatedAt) !== stamp(s3.updatedAt, Date.now(), true) && /* @__PURE__ */ u3(Text, { muted: true, size: "xs", children: stamp(s3.updatedAt, Date.now(), true) }),
       s3.workspaceId && /* @__PURE__ */ u3(Row, { wrap: true, children: [
         /* @__PURE__ */ u3(Button, { size: "sm", onPress: () => open(s3.id), children: "Open workspace" }),
-        !s3.archived && ["codex", "claude"].includes(s3.agent) && /* @__PURE__ */ u3(
+        !s3.archived && !s3.remoteHost && ["codex", "claude"].includes(s3.agent) && /* @__PURE__ */ u3(
           Button,
           {
             icon: "add",
@@ -4637,7 +4639,7 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
               onPress: () => picking || !s3.workspaceId ? choose(s3.id) : open(s3.id)
             }
           ) }),
-          !picking && !s3.workspaceId && /* @__PURE__ */ u3(Text, { size: "xs", muted: true, children: "Workspace unavailable" })
+          !picking && !s3.workspaceId && /* @__PURE__ */ u3(Text, { size: "xs", muted: true, children: s3.remoteHost ? "Remote workspace unavailable in this window" : "Workspace unavailable" })
         ] }),
         !picking && /* @__PURE__ */ u3(Box, { shrink: false, align: "end", gap: "none", children: [
           /* @__PURE__ */ u3(Row, { gap: "none", children: [
@@ -4801,6 +4803,7 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
         s3.workspace,
         s3.branch,
         s3.agent,
+        s3.remoteHost,
         s3.last,
         markText(data.trail.marks?.[s3.id])
       ].join(" ").toLowerCase().includes(q3)
@@ -5031,11 +5034,23 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
                     label: p3,
                     checked: !data.hiddenProjects?.includes(p3),
                     disabled: read(savingTool),
-                    onChange: (shown) => changeTool(p3, shown, true)
+                    onChange: (shown) => changeTool(p3, shown, "project")
                   }
                 )) })
               }
             ),
+            !!data.environments?.length && /* @__PURE__ */ u3(Collapsible, { title: "Paired servers", description: "Include sessions from additional Orca servers", children: /* @__PURE__ */ u3(Stack, { gap: "xs", children: [
+              data.environments.map((host) => /* @__PURE__ */ u3(
+                Checkbox,
+                {
+                  label: host.name,
+                  checked: host.enabled,
+                  disabled: read(savingTool),
+                  onChange: (shown) => changeTool(host.id, shown, "environment")
+                }
+              )),
+              /* @__PURE__ */ u3(Text, { size: "xs", muted: true, children: "Refresh reads open sessions and reply excerpts from selected servers." })
+            ] }) }),
             tagGroupPicker(data),
             modelSettings(data),
             data.naming && /* @__PURE__ */ u3(Stack, { gap: "xs", children: [

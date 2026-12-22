@@ -192,7 +192,7 @@ function report(key: string, id?: string, source?: Source) {
   )
 }
 export function gitPanel(s: Session) {
-  if (!s.workspaceId) return null
+  if (!s.workspaceId || s.remoteHost) return null
   return report(JSON.stringify([s.workspaceId, s.branch, s.updatedAt]), s.id)
 }
 export function daily(data: Snapshot, choose: (id: string) => unknown) {
@@ -214,7 +214,7 @@ export function daily(data: Snapshot, choose: (id: string) => unknown) {
     .find((s) => s && !s.archived)
   const workspaces = new Map<string, Session>()
   for (const s of recent)
-    if (s.workspaceId && !workspaces.has(s.workspaceId)) workspaces.set(s.workspaceId, s)
+    if (!s.remoteHost && s.workspaceId && !workspaces.has(s.workspaceId)) workspaces.set(s.workspaceId, s)
   return (
     <Collapsible
       open={read(expanded)}

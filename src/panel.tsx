@@ -440,11 +440,12 @@ function modelSettings(data: Snapshot) {
   )
 }
 const savingTool = atom(false)
-async function changeTool(agent: string, shown: boolean, projectFilter = false) {
+async function changeTool(agent: string, shown: boolean, kind: 'tool' | 'project' | 'environment' = 'tool') {
   set(savingTool, true)
   set(error, '')
   try {
-    if (projectFilter) await plugin.request('trails.project', { project: agent, hidden: !shown })
+    if (kind === 'environment') await plugin.request('trails.environment', { id: agent, enabled: shown })
+    else if (kind === 'project') await plugin.request('trails.project', { project: agent, hidden: !shown })
     else await plugin.request('trails.tool', { agent, hidden: !shown })
     revision++
     resetSearch()
@@ -635,7 +636,7 @@ async function loadSnapshot(signal: AbortSignal, preferCache: boolean) {
   const before = revision
   const focusBefore = focusRevision
   try {
-    const next = await plugin.request('trails.list', { preferCache }, { signal })
+    const next = await plugin.request('trails.list', { preferCache }, { signal, timeoutMs: 20000 })
     if (signal.aborted) return
     if (before === revision) {
       const id = read(selected)
@@ -857,7 +858,7 @@ async function open(id: string, resume = false) {
       set(notice, result.message)
     } else {
       // A workspace switch alone does not establish that the chat was read.
-      if (result.exact === false && read(snapshot)?.sessions.some((s) => s.id === id && s.paneKey))
+      if (result.exact === false && read(snapshot)?.sessions.some((s) => s.id === id && (s.paneKey || s.remoteHost)))
         return
       includeArchiveHit(id)
       await edit({ id, action: 'visit' })
@@ -931,7 +932,7 @@ function brief(s: Session, data: Snapshot) {
           <Button size="sm" onPress={() => open(s.id)}>
             Open workspace
           </Button>
-          {!s.archived && ['codex', 'claude'].includes(s.agent) && (
+          {!s.archived && !s.remoteHost && ['codex', 'claude'].includes(s.agent) && (
             <Button
               icon="add"
               size="sm"
@@ -1095,7 +1096,7 @@ function sessionRow(s: Session, slot: string, visitedAt?: number) {
           </List>
           {!picking && !s.workspaceId && (
             <Text size="xs" muted>
-              Workspace unavailable
+              {s.remoteHost ? 'Remote workspace unavailable in this window' : 'Workspace unavailable'}
             </Text>
           )}
         </Box>
@@ -1305,6 +1306,7 @@ function overview(data: Snapshot) {
               s.workspace,
               s.branch,
               s.agent,
+              s.remoteHost,
               s.last,
               markText(data.trail.marks?.[s.id]),
             ]
@@ -1599,9 +1601,22 @@ export default function Panel() {
                     label={p}
                     checked={!data.hiddenProjects?.includes(p)}
                     disabled={read(savingTool)}
-                    onChange={(shown) => changeTool(p, shown, true)}
+                    onChange={(shown) => changeTool(p, shown, 'project')}
                   />
                 ))}
+              </Stack>
+            </Collapsible>
+          )}
+          {!!data.environments?.length && (
+            <Collapsible title="Paired servers" description="Include sessions from additional Orca servers">
+              <Stack gap="xs">
+                {data.environments.map((host) => (
+                  <Checkbox label={host.name} checked={host.enabled} disabled={read(savingTool)}
+                    onChange={(shown) => changeTool(host.id, shown, 'environment')} />
+                ))}
+                <Text size="xs" muted>
+                  Refresh reads open sessions and reply excerpts from selected servers.
+                </Text>
               </Stack>
             </Collapsible>
           )}

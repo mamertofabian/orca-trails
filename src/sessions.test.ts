@@ -183,3 +183,129 @@ test('only closed history sessions offer Resume when a terminal has a separate h
   assert.equal(canResume(running), false)
   assert.equal(canResume(closed), true)
 })
+
+test('remote chats cannot inherit local history, pane focus or a matching local checkout', () => {
+  const remote = { ...ws, id: 'remote', hostId: 'ssh:container' }
+  const rows = assemble(
+    [ws, remote],
+    [past],
+    [
+      { ...chat, kind: 'chat', hostId: 'local' },
+      { ...chat, kind: 'chat', hostId: remote.hostId },
+    ],
+    [{ id: 'chat', agent: 'codex', nativeId: 'thread' }],
+  )
+  assert.equal(rows.length, 2)
+  const local = rows.find((s) => s.id === 'orca:chat')!
+  const other = rows.find((s) => s.workspaceId === remote.id)!
+  assert.equal(local.nativeId, 'thread')
+  assert.equal(other.remoteHost, 'ssh:container')
+  assert.equal(other.paneKey, undefined)
+  assert.equal(other.canRename, undefined)
+  assert.equal(other.nativeId, undefined)
+  assert.ok(!other.id.startsWith('orca:'))
+})
+
+test('discovery includes a container agent, a paired runtime and local sessions despite a failed workspace', async () => {
+  const container = { ...ws, id: 'container', hostId: 'ssh:apple' }
+  const paired = { ...ws, id: 'paired', hostId: 'runtime:box' }
+  const offline = { ...ws, id: 'offline', hostId: 'ssh:offline' }
+  const host = mockHost({
+    results: {
+      'workspace.list': { workspaces: [ws, container, paired, offline], truncated: false },
+      'agent.listSessions': { sessions: [], truncated: false },
+      'agents.list': ({ workspaceId }: { workspaceId: string }) => {
+        if (workspaceId !== 'container') throw Error('Unavailable')
+        return {
+          agents: [
+            {
+              agent: 'claude',
+              sessionId: 'thread',
+              terminalId: null,
+              title: 'Container chat',
+              state: 'blocked',
+              stateStartedAt: 145,
+            },
+          ],
+        }
+      },
+    },
+  })
+  const worker = await mountWorker(
+    {
+      default(orca) {
+        orca.panels.handle('probe', () =>
+          discover(
+            orca,
+            async (environment = 'local') => ({
+              agents: [
+                { ...chat, hostId: 'local', title: environment === 'box' ? 'Paired' : 'Local' },
+              ],
+              truncated: false,
+            }),
+            async () => [],
+          ),
+        )
+      },
+    },
+    { host },
+  )
+  const result = (await worker.request('probe')) as Awaited<ReturnType<typeof discover>>
+  assert.deepEqual(result.sessions.map((s) => s.title).sort(), [
+    'Container chat',
+    'Local',
+    'Paired',
+  ])
+  const row = result.sessions.find((s) => s.workspaceId === 'container')!
+  assert.equal(row.state, 'waiting')
+  assert.equal(row.remoteHost, 'ssh:apple')
+  assert.equal(row.nativeId, undefined)
+  assert.equal(result.sessions.find((s) => s.title === 'Paired')?.workspaceId, 'paired')
+  assert.equal(result.warnings.length, 1)
+  assert.match(result.warnings[0], /remote/i)
+  assert.deepEqual(host.refusals, [])
+  await worker.deactivate()
+})
+
+test('standalone paired servers require selection and never resolve to local workspaces', async () => {
+  const host = mockHost({
+    results: {
+      'workspace.list': { workspaces: [ws], truncated: false },
+      'agent.listSessions': { sessions: [], truncated: false },
+    },
+    storage: { 'paired-environments': ['box'] },
+  })
+  const calls: string[] = []
+  const worker = await mountWorker(
+    {
+      default(orca) {
+        orca.panels.handle('probe', () =>
+          discover(
+            orca,
+            async (environment = 'local') => {
+              calls.push(environment)
+              return {
+                agents: [{ ...chat, hostId: 'local' }],
+                truncated: false,
+                hosts: [
+                  { id: 'box', name: 'Apple Container', kind: 'environment' },
+                  { id: 'idle', name: 'Other server', kind: 'environment' },
+                ],
+              }
+            },
+            async () => [],
+          ),
+        )
+      },
+    },
+    { host },
+  )
+  const result = (await worker.request('probe')) as Awaited<ReturnType<typeof discover>>
+  assert.deepEqual(calls, ['local', 'box'])
+  const paired = result.sessions.find((s) => s.remoteHost)
+  assert.equal(paired?.remoteHost, 'Apple Container')
+  assert.equal(paired?.pairedEnvironment, 'box')
+  assert.equal(paired?.workspaceId, null)
+  assert.equal(result.environments?.length, 2)
+  await worker.deactivate()
+})

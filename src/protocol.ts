@@ -11,6 +11,8 @@ export type Session = {
   branch?: string
   workspace: string
   workspaceId: string | null
+  remoteHost?: string
+  pairedEnvironment?: string
   agent: string
   createdAt?: number
   updatedAt: number
@@ -65,7 +67,9 @@ export type Destination = {
   id: string
 }
 export type ModelSettings = { url: string; modelName?: string; hasKey?: boolean }
+export type PairedEnvironment = { id: string; name: string; enabled: boolean }
 export type Snapshot = {
+  environments?: PairedEnvironment[]
   activeId?: string | null
   modelUrl?: string
   modelName?: string
@@ -143,6 +147,7 @@ declare module 'orca' {
     }
     'trails.naming': { input: { enabled: boolean }; output: Naming }
     'trails.batch': { output: { naming: Naming; session?: Session } }
+    'trails.environment': { input: { id: string; enabled: boolean }; output: { saved: boolean } }
     'trails.tool': { input: { agent: string; hidden: boolean }; output: { saved: boolean } }
     'trails.summary': {
       input: { id: string; cursor?: string }

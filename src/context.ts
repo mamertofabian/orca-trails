@@ -123,7 +123,8 @@ export function infer(sessions: Session[], trail: Trail): Suggestion[] {
 
 // Older saved references and folder workspaces may have no Git metadata.
 export function refLabel(s: Session) {
-  if (s.branch === 'HEAD') return 'Detached HEAD'
-  if (s.branch) return '⎇ ' + s.branch
-  return s.workspace === 'No workspace' ? s.workspace : 'Workspace · ' + s.workspace
+  const host = s.remoteHost ? 'Remote · ' + s.remoteHost + ' · ' : ''
+  if (s.branch === 'HEAD') return host + 'Detached HEAD'
+  if (s.branch) return host + '⎇ ' + s.branch
+  return host + (s.workspace === 'No workspace' ? s.workspace : 'Workspace · ' + s.workspace)
 }

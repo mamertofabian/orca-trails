@@ -8,7 +8,7 @@ export function groupRuns(sessions: Session[]): RunGroup[] {
   for (const s of sessions) {
     const original = s.originalTitle ?? s.title
     const label = /^this is an? (.{1,70}?) session[.!]/i.exec(original)?.[1] ?? original
-    const key = JSON.stringify([s.project, s.workspaceId, s.workspace, s.branch, s.agent, original])
+    const key = JSON.stringify([s.project, s.remoteHost, s.workspaceId, s.workspace, s.branch, s.agent, original])
     const group = groups.get(key) ?? { key, label, sessions: [] }
     group.sessions.push(s)
     groups.set(key, group)

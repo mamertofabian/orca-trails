@@ -87,6 +87,19 @@ try {
         on,
         async request(name, input) {
           window.calls.push([name, input])
+          if (location.hash === '#remote') {
+            if (name === 'trails.environment') {
+              window.containerEnabled = input.enabled
+              return { saved: true }
+            }
+            if (name === 'trails.list') {
+              const enabled = !!window.containerEnabled
+              const remote = { ...sessions[1], id: 'remote-1', remoteHost: 'Apple Container',
+                workspaceId: 'remote-workspace', paneKey: undefined, title: 'Container task' }
+              return { sessions: enabled ? [...sessions, remote] : sessions, trail, warnings: [],
+                environments: [{ id: 'box', name: 'Apple Container', enabled }] }
+            }
+          }
           if (name === 'trails.list')
             return { sessions, trail, activeId: location.hash === '#guide' ? '1' : '0', tools: ['codex', 'claude'], warnings: [] }
           if (name === 'trails.open' && location.hash === '#guide') {
@@ -628,6 +641,22 @@ try {
   await button('Refresh').waitFor()
   assert.equal(await guide.count(), 0)
   assert.ok(!(await page.evaluate(() => window.calls)).some(([name]) => name === 'trails.edit'))
+  await page.goto('about:blank')
+  await page.goto(new URL('../' + manifest.contributes.panels[0].entry + '#remote', import.meta.url).href)
+  await click('Tools')
+  await page.getByRole('button', { name: /^Paired servers/ }).click()
+  await page.getByLabel('Apple Container').check()
+  await click('Done')
+  await page.getByText(/Remote · Apple Container/).waitFor()
+  await click('Find')
+  await page.getByLabel('Search', { exact: true }).fill('apple container')
+  assert.equal(await rowCount(), 1)
+  await checkWidth()
+  await click('Details')
+  assert.equal(await button('New related chat').count(), 0)
+  assert.equal(await button('Check Git changes').count(), 0)
+  assert.equal(await button('Resume in terminal').count(), 0)
+  assert.equal(await button('Open workspace').count(), 1)
   assert.deepEqual(errors, [])
   console.log('Sidebar navigation, inline annotations, filters, map, bookmarks and Markdown passed')
 } finally {

@@ -165,6 +165,12 @@ Open **Tools → Tag groups** and check saved tags or presets. **Now** shows a c
 
 Groups update as you edit tags. Empty groups stay hidden until a matching session appears. Trails remembers your selections and which groups you collapsed. Unchecking a group leaves the tags on your sessions.
 
+### Remote sessions and Apple Container
+
+Connect the container in Orca, open its workspace and choose **Refresh** in Trails. Open sessions from remote workspaces appear alongside local ones with a **Remote** label. For an Orca server paired separately from your desktop workspaces, enable it under **Tools → Paired servers**. This section appears only when additional paired servers are available. Unchecking a server hides its sessions and saved references until you enable it again. You can filter Now or Find by host name.
+
+Selecting a remote row opens its workspace when Orca provides a matching desktop workspace. Otherwise the row opens Details. You can star, pin, tag and annotate remote sessions. Remote discovery covers live agents, not remote transcript archives. Exact pane focus, tab guidance, Git inspection, related chat creation, resume and automatic title generation remain local. If the connection fails, check the warning in Trails and refresh after reconnecting.
+
 ## Switching tabs
 
 The single sidebar icon opens Now, Find, Map, Visits and Outline. All five tabs share one session list. Switching tabs preserves the map’s zoom, position and filters. When you reopen the sidebar, Trails reuses the worker’s in-memory discovery results and applies current filters, links and titles. After 30 seconds it shows the cached list first and refreshes it in the background. The refresh button and agent status events in the visible sidebar request live data. A worker restart clears this cache.

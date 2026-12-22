@@ -17,7 +17,7 @@ import { generateTitle } from './title-source'
 import { renameChat } from './rename'
 import { markSession } from './marks'
 import { launchRelated } from './related'
-import type { Change, Session, Trail } from './protocol'
+import type { Change, Session, Trail, PairedEnvironment } from './protocol'
 
 type Saved = { trail: Trail; records: Session[] }
 const cacheLifetimeMs = 30_000
@@ -37,7 +37,7 @@ export function register(
 ) {
   // The session map and its corresponding trail are scoped to this worker.
   // Reproject names and filters on every read.
-  type Discovery = { at: number; warnings: string[]; trail: Trail }
+  type Discovery = { at: number; warnings: string[]; trail: Trail; environments?: PairedEnvironment[] }
   let cache: Discovery | undefined
   let inFlight: Promise<Discovery> | undefined
   let sessions = new Map<string, Session>()
@@ -45,6 +45,7 @@ export function register(
   let pending = Promise.resolve()
   let excluded = new Set<string>()
   let hiddenProjects = new Set<string>()
+  let enabledServers = new Set<string>()
   let aliases = new Map<string, string>()
   const { configuredModel, current: currentModel } = modelSettings(orca, makeModel)
   const names = titles(
@@ -61,12 +62,15 @@ export function register(
       throw Error('Unreadable tool exclusions')
     return new Set<string>(value)
   }
+  function serverVisible(s: Session) {
+    return !s.pairedEnvironment || enabledServers.has(s.pairedEnvironment)
+  }
   function visible(s: Session) {
-    return !excluded.has(provider(s)) && !hiddenProjects.has(s.project)
+    return serverVisible(s) && !excluded.has(provider(s)) && !hiddenProjects.has(s.project)
   }
   function visibleTrail(raw: Trail): Trail {
     const trail = withForks(raw, [...sessions.values()].filter(visible))
-    if (!excluded.size && !hiddenProjects.size) return trail
+    if (!excluded.size && !hiddenProjects.size && [...sessions.values()].every(serverVisible)) return trail
     const ids = new Set(
       [...sessions.values(), ...history.values()].filter(visible).map((s) => s.id),
     )
@@ -95,16 +99,27 @@ export function register(
   orca.panels.handle('trails.project', ({ project, hidden }) =>
     preference('excluded-projects', project, hidden),
   )
-  function preference(key: string, name: string, hidden: boolean) {
+  orca.panels.handle('trails.environment', async ({ id, enabled }) => {
+    await ensureLoaded()
+    if (!cache?.environments?.some((item) => item.id === id))
+      throw Error('Unknown paired server. Refresh Trails.')
+    const result = await preference('paired-environments', id, enabled)
+    // A discovery that started before the toggle may still be reading old settings.
+    await inFlight
+    if (cache) cache.at = -Infinity
+    return result
+  })
+  function preference(key: string, name: string, included: boolean) {
     const write = pending.then(async () => {
-      if (!name || name.length > 500 || typeof hidden !== 'boolean')
+      if (!name || name.length > 500 || typeof included !== 'boolean')
         throw Error('Invalid filter preference')
       const next = await exclusions(key)
-      if (hidden) next.add(name)
+      if (included) next.add(name)
       else next.delete(name)
       await orca.storage.set(key, [...next].sort())
       if (key === toolKey) excluded = next
-      else hiddenProjects = next
+      else if (key === 'excluded-projects') hiddenProjects = next
+      else enabledServers = next
       reconcileFocus()
       return { saved: true }
     })
@@ -137,6 +152,14 @@ export function register(
       const { records, trail } = await saved()
       excluded = await exclusions()
       hiddenProjects = await exclusions('excluded-projects')
+      // A slow remote request may have started before a paired server was disabled.
+      const savedServers = result.environments?.length
+        ? await exclusions('paired-environments').catch(() => {
+            result.warnings.push('Could not verify paired server preferences. Remote selection paused.')
+            return new Set<string>()
+          })
+        : new Set<string>()
+      enabledServers = new Set(result.environments?.filter(e => savedServers.has(e.id)).map(e => e.id))
       await names.load()
       const liveIds = new Set(result.sessions.flatMap((s) => [s.id, s.mergedId]))
       const older = records.filter(
@@ -175,7 +198,7 @@ export function register(
       }
       reconcileFocus()
       await names.reconcile()
-      cache = { at: now(), warnings: result.warnings, trail: resolved }
+      cache = { at: now(), warnings: result.warnings, trail: resolved, environments: result.environments }
       return cache
     })
     pending = commit.then(
@@ -252,7 +275,7 @@ export function register(
     const server = await currentModel().catch(() => null)
     await pending
     const current = cache ?? (await fresh())
-    const all = [...sessions.values()]
+    const all = [...sessions.values()].filter(serverVisible)
     for (const id of [
       ...Object.keys(current.trail.marks ?? {}),
       ...current.trail.pins,
@@ -267,6 +290,9 @@ export function register(
     }
     const tools = [...new Set([...excluded, ...all.map(provider)])].sort()
     return {
+      ...(current.environments ? {
+        environments: current.environments.map(e => ({ ...e, enabled: enabledServers.has(e.id) })),
+      } : {}),
       activeId: active?.id ?? null,
       modelUrl: server?.url ?? '',
       modelName: server?.modelName ?? '',

@@ -714,3 +714,105 @@ test('failed keyring writes keep the prior server and do not expose credentials'
   assert.ok(!JSON.stringify(host.data().storage).includes('synthetic-token'))
   await worker.deactivate()
 })
+
+test('paired server selection persists, validates known IDs and opens the desktop workspace only', async () => {
+  const host = mockHost({ results: { 'workspace.open': { opened: true } } })
+  const remote = {
+    ...sessions[0],
+    id: 'remote-chat',
+    remoteHost: 'Container',
+    pairedEnvironment: 'box',
+    last: 'Remote work',
+  }
+  const launch = () =>
+    mountWorker(
+      {
+        default(orca) {
+          return register(orca, async () => {
+            const saved = await orca.storage.get('paired-environments')
+            const enabled = Array.isArray(saved) && saved.includes('box')
+            return {
+              sessions: enabled ? [remote] : [],
+              warnings: [],
+              environments: [{ id: 'box', name: 'Container', enabled }],
+            }
+          })
+        },
+      },
+      { host },
+    )
+  let worker = await launch()
+  assert.equal((await worker.request('trails.list')).sessions.length, 0)
+  await assert.rejects(worker.request('trails.environment', { id: 'unknown', enabled: true }))
+  await worker.request('trails.environment', { id: 'box', enabled: true })
+  await worker.deactivate()
+  worker = await launch()
+  const data = await worker.request('trails.list')
+  assert.equal(data.environments?.[0].enabled, true)
+  assert.equal(data.sessions[0].remoteHost, 'Container')
+  assert.equal(data.naming?.remaining, 0)
+  await worker.request('trails.open', { id: remote.id })
+  assert.deepEqual(host.callsOf('workspace.open'), [{ workspaceId: 'space-a' }])
+  await worker.request('trails.edit', { action: 'pin', id: remote.id })
+  await worker.request('trails.edit', { action: 'visit', id: remote.id })
+  await worker.request('trails.edit', {
+    action: 'annotate',
+    id: remote.id,
+    tags: ['private'],
+    note: 'hidden note',
+  })
+  await worker.request('trails.environment', { id: 'box', enabled: false })
+  const hidden = await worker.request('trails.list')
+  assert.equal(hidden.sessions.length, 0)
+  assert.deepEqual(hidden.trail.pins, [])
+  assert.deepEqual(hidden.trail.visits, [])
+  assert.ok(!JSON.stringify(hidden).includes('hidden note'))
+  await worker.request('trails.environment', { id: 'box', enabled: true })
+  const restored = await worker.request('trails.list')
+  assert.deepEqual(restored.trail.pins, [remote.id])
+  assert.equal(restored.trail.marks?.[remote.id].note, 'hidden note')
+  await worker.deactivate()
+})
+
+test('a delayed discovery cannot restore a disabled server in a cached panel', async () => {
+  const host = mockHost({ storage: { 'paired-environments': ['box'] } })
+  let release!: () => void, ready!: () => void
+  const started = new Promise<void>((resolve) => {
+    ready = resolve
+  })
+  const gate = new Promise<void>((resolve) => {
+    release = resolve
+  })
+  let loads = 0
+  const worker = await mountWorker(
+    {
+      default: (orca) =>
+        register(orca, async () => {
+          if (++loads === 2) {
+            ready()
+            await gate
+          }
+          return {
+            sessions: [{ ...sessions[0], pairedEnvironment: 'box', remoteHost: 'Container' }],
+            environments: [{ id: 'box', name: 'Container', enabled: true }],
+            warnings: [],
+          }
+        }),
+    },
+    { host },
+  )
+  await worker.request('trails.list')
+  await worker.request('trails.edit', { id: 'a', action: 'pin' })
+  const loading = worker.request('trails.list')
+  await started
+  const disabling = worker.request('trails.environment', { id: 'box', enabled: false })
+  await new Promise<void>((resolve) => setImmediate(resolve))
+  assert.deepEqual(host.data().storage['paired-environments'], [])
+  release()
+  await Promise.all([loading, disabling])
+  const cached = await worker.request('trails.list', { preferCache: true })
+  assert.equal(cached.environments?.[0].enabled, false)
+  assert.deepEqual(cached.sessions, [])
+  assert.deepEqual(cached.trail.pins, [])
+  await worker.deactivate()
+})

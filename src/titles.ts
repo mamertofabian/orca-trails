@@ -97,6 +97,7 @@ export function titles(
       const e = entry(s)
       return (
         !s.archived &&
+        !s.remoteHost &&
         !e?.manual &&
         !failures.has(key(s)) &&
         (!e || e.stamp !== stamp(s)) &&
