@@ -3,23 +3,32 @@ import { join } from 'node:path'
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import type { OrcaWorkerApi } from 'orca/worker'
-import type { Session, TabGuide } from './protocol'
+import type { Session } from './protocol'
+import {
+  pressLinuxTab,
+  pressMacTab,
+  switchChat,
+  type ChatTarget,
+  type AccessibilitySnapshot,
+} from './chat-switch'
 import { resolveCli } from './sessions'
 
 type CliResult = {
+  snapshot?: AccessibilitySnapshot
   terminals?: { tabId: string; leafId: string; handle: string; executionHostId?: string }[]
   focus?: { navigated: boolean }
   orcaSessionId?: string
   limited?: boolean
   entries?: { kind: string; role?: string; text?: string }[]
 }
-async function run(args: string[]): Promise<CliResult> {
+async function run(args: string[], signal?: AbortSignal): Promise<CliResult> {
   const { stdout } = await promisify(execFile)(
     resolveCli(process.platform, process.env.ORCA_USER_DATA_PATH),
     [...args, '--environment', 'local', '--json'],
     {
       env: { ...process.env, ELECTRON_RUN_AS_NODE: undefined },
       timeout: 5000,
+      signal,
       maxBuffer: 8 * 1024 * 1024,
     },
   )
@@ -185,9 +194,10 @@ function panePath(node: unknown, group: string): string[] | null {
 export async function locateChat(
   session: Session,
   root = process.env.ORCA_USER_DATA_PATH,
-): Promise<TabGuide | null> {
+): Promise<ChatTarget> {
   const tab = session.paneKey?.split(':')[0]
-  if (!tab?.startsWith('structured-agent-session-') || !session.id.startsWith('orca:')) return null
+  if (!tab?.startsWith('structured-agent-session-') || !session.id.startsWith('orca:'))
+    throw Error('Unknown native chat')
   return workspaceState(root, (part, db) => {
     const rows = db
       .prepare(
@@ -219,16 +229,46 @@ export async function locateChat(
       group.tabOrder.some((id: string) => !members.has(id))
     )
       throw Error('Tab order is incomplete')
+    const here =
+      part('activeWorktreeId') === worktree && part('activeWorkspaceExecutionHostId') === 'local'
     if (group.activeTabId === tab && part('activeGroupIdByWorktree', worktree) === group.id)
-      return null
+      return { here, guide: null, unique: false }
     const path = groups.length === 1 ? [] : panePath(part('tabGroupLayouts', worktree), group.id)
     if (!path || (groups.length > 1 && !path.length)) throw Error('Cannot verify pane')
-    const title = target.customLabel || target.label || session.orcaTabTitle
+    const normalize = (value: unknown) =>
+      typeof value === 'string' ? value.replace(/\s+/g, ' ').trim() : ''
+    const label = (t: typeof target) => normalize(t.customLabel || t.label)
+    const title = label(target) || normalize(session.orcaTabTitle)
+    const unique =
+      title.length > 0 &&
+      title.length <= 320 &&
+      title === label(target) &&
+      tabs.filter((t) => label(t) === title).length === 1
     return {
-      pane: path.join(' → '),
-      position: group.tabOrder.indexOf(tab) + 1,
-      total: group.tabOrder.length,
-      title: typeof title === 'string' ? title.replace(/\s+/g, ' ').trim().slice(0, 320) : '',
+      here,
+      unique,
+      guide: {
+        pane: path.join(' → '),
+        position: group.tabOrder.indexOf(tab) + 1,
+        total: group.tabOrder.length,
+        title: title.slice(0, 320),
+      },
     }
   })
+}
+
+export function focusChat(session: Session, signal: AbortSignal) {
+  return switchChat(
+    () => locateChat(session),
+    async (title, signal) => {
+      const stillTarget = async () => {
+        const latest = await locateChat(session)
+        return latest.here && latest.unique && latest.guide?.title === title
+      }
+      if (process.platform === 'darwin') return pressMacTab(title, signal, run, stillTarget)
+      if (process.platform === 'linux') return pressLinuxTab(title, signal, stillTarget)
+      return false
+    },
+    signal,
+  )
 }

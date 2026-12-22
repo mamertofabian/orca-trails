@@ -4451,7 +4451,7 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
     const token = navigation;
     const before = focusRevision;
     const screen = screenKey();
-    const result = await plugin.request("trails.open", { id, resume });
+    const result = await plugin.request("trails.open", { id, resume }, { timeoutMs: 2e4 });
     if (result.opened && result.guide && token === navigation && screen === screenKey() && (before === focusRevision || read(activeId) !== id)) {
       set(guide, { ...result.guide, id });
       guideTimer = setTimeout(clearGuide, 1e4);
@@ -4461,8 +4461,11 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
   async function open(id, resume = false) {
     set(notice, "");
     set(error, "");
+    const pending = requestOpen(id, resume);
+    const token = navigation;
     try {
-      const result = await requestOpen(id, resume);
+      const result = await pending;
+      if (token !== navigation) return;
       if (!result.opened) set(error, "Orca could not focus the requested workspace or terminal.");
       else if (result.message) {
         set(noticeSession, id);
@@ -4475,7 +4478,7 @@ Please report this to https://github.com/markedjs/marked.`, e3) {
         if (resume) await refresh();
       }
     } catch (e3) {
-      fail(e3);
+      if (token === navigation) fail(e3);
     }
   }
   var resuming = atom(false);

@@ -1,7 +1,7 @@
 import { canResume } from './resume'
 import type { OrcaWorkerApi } from 'orca/worker'
 import { searchArchive, restoreArchive } from './archive'
-import { focusSession, locateChat, observedFocus, readConversation } from './focus'
+import { focusSession, focusChat, observedFocus, readConversation } from './focus'
 import { response, responses } from './responses'
 import { discover } from './sessions'
 import { lookupInsights } from './insights'
@@ -477,7 +477,13 @@ export function register(
     )
     return { ids: await semantic(query, rows.map(names.display), configuredModel()) }
   })
-  orca.panels.handle('trails.open', async ({ id, resume }) => {
+  let switching: AbortController | undefined
+  orca.panels.handle('trails.open', async ({ id, resume }, { signal }) => {
+    switching?.abort()
+    const controller = new AbortController()
+    switching = controller
+    const request = AbortSignal.any([signal, controller.signal])
+
     await ensureLoaded(id)
     const s = find(id)
     if (!s.workspaceId) throw new Error('Workspace unavailable')
@@ -493,16 +499,16 @@ export function register(
         opened: (await orca.host.call('terminal.focus', { terminalId: result.terminalId })).focused,
       }
     }
+    request.throwIfAborted()
     const result = await focusSession(orca, s)
     if (result.opened && !s.archived && s.state !== 'history' &&
         s.paneKey?.startsWith('structured-agent-session-')) {
       try {
-        const guide = await locateChat(s)
-        if (guide && visible(s)) {
-          // The on-click read can see a tab switch before the next passive poll.
-          if (active?.id === id) publishFocus()
-          return { ...result, guide }
-        }
+        const selection = await focusChat(s, request)
+        if (request.aborted || !visible(s)) return { opened: false, exact: false }
+        if (selection.exact) publishFocus(s)
+        else if (active?.id === id) publishFocus()
+        return selection
       } catch {
         orca.log('Chat tab position unavailable. Refresh Trails to update open sessions.')
       }

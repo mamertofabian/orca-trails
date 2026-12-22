@@ -178,14 +178,14 @@ test('profile metadata identifies active panes and locates duplicate chat titles
             entityId: 'two',
             groupId: 'right',
             contentType: 'agent-session',
-            label: 'Review',
+            label: 'Review  task',
           },
           {
             id: 'structured-agent-session-three',
             entityId: 'three',
             groupId: 'left',
             contentType: 'agent-session',
-            label: 'Review',
+            label: 'Review task',
           },
         ],
       )
@@ -196,22 +196,25 @@ test('profile metadata identifies active panes and locates duplicate chat titles
     assert.equal(await observedFocus([session, chat], root), chat.id)
     assert.equal(await observedFocus([session], root), null)
     const target = { ...session, id: 'orca:two', paneKey: 'structured-agent-session-two:group' }
-    assert.deepEqual(await locateChat(target, root), {
+    const located = await locateChat(target, root)
+    assert.equal(located.unique, false)
+    assert.equal(located.here, false)
+    assert.deepEqual(located.guide, {
       pane: 'Right',
       position: 3,
       total: 4,
-      title: 'Review',
+      title: 'Review task',
     })
     await assert.rejects(locateChat({ ...target, id: 'orca:wrong' }, root))
     assert.equal(
-      await locateChat(
+      (await locateChat(
         {
           ...target,
           id: 'orca:three',
           paneKey: 'structured-agent-session-three:group',
         },
         root,
-      ),
+      )).guide,
       null,
     )
   } finally {

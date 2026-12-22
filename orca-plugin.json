@@ -2,7 +2,7 @@
   "manifestVersion": 2,
   "id": "session-trails",
   "name": "Trails for Orca",
-  "version": "0.1.10",
+  "version": "0.1.11",
   "description": "Follow active work across projects, connect conversations and revisit session insights.",
   "engines": {
     "orca": ">=1.4.314"

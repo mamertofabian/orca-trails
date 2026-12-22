@@ -838,7 +838,7 @@ async function requestOpen(id: string, resume = false) {
   const token = navigation
   const before = focusRevision
   const screen = screenKey()
-  const result = await plugin.request('trails.open', { id, resume })
+  const result = await plugin.request('trails.open', { id, resume }, { timeoutMs: 20000 })
   // The worker checked the layout on click. A cached Active badge can lag behind it.
   if (result.opened && result.guide && token === navigation && screen === screenKey() &&
       (before === focusRevision || read(activeId) !== id)) {
@@ -850,8 +850,11 @@ async function requestOpen(id: string, resume = false) {
 async function open(id: string, resume = false) {
   set(notice, '')
   set(error, '')
+  const pending = requestOpen(id, resume)
+  const token = navigation
   try {
-    const result = await requestOpen(id, resume)
+    const result = await pending
+    if (token !== navigation) return
     if (!result.opened) set(error, 'Orca could not focus the requested workspace or terminal.')
     else if (result.message) {
       set(noticeSession, id)
@@ -865,7 +868,7 @@ async function open(id: string, resume = false) {
       if (resume) await refresh()
     }
   } catch (e) {
-    fail(e)
+    if (token === navigation) fail(e)
   }
 }
 const resuming = atom(false)
